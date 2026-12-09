@@ -1,0 +1,88 @@
+name: Surgical approaches reader
+on:
+  workflow_dispatch:
+    inputs:
+      rights_confirmed:
+        description: 'I have permission to publish the complete translated book online'
+        type: boolean
+        required: true
+        default: false
+      publish:
+        description: 'Deploy verified reader to GitHub Pages'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: operative-reader-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: inputs.rights_confirmed
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve authorized source PDF
+        env:
+          SOURCE_URL: ${{ secrets.OPERATIVE_SOURCE_URL }}
+        run: |
+          set -euo pipefail
+          pip install gdown 'pymupdf==1.26.7' playwright
+          mkdir -p /tmp/operative
+          if [ -z "$SOURCE_URL" ]; then
+            echo "::error::Set the repository Actions secret OPERATIVE_SOURCE_URL."
+            exit 1
+          fi
+          gdown --quiet "$SOURCE_URL" -O /tmp/operative/book.pdf
+          echo 'b6ee30228773c1299bca5af49cec87f5ed8ec8a74110e6efac63e7f5b1bf5181  /tmp/operative/book.pdf' | sha256sum -c -
+          curl --fail --location --retry 3 'https://github.com/mozilla/pdf.js/releases/download/v6.5.438/pdfjs-6.5.438-legacy-dist.zip' -o /tmp/operative/pdfjs.zip
+      - name: Build encrypted vector PDF chunks and native contents
+        run: python reader/build.py /tmp/operative/book.pdf /tmp/operative/pdfjs.zip /tmp/operative/site
+      - name: Test Chromium Firefox and WebKit
+        run: |
+          python -m playwright install --with-deps chromium firefox webkit
+          failed=0
+          for engine in chromium firefox webkit; do
+            python reader/test.py /tmp/operative/site "$engine" || failed=1
+          done
+          exit "$failed"
+      - uses: actions/configure-pages@v5
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && inputs.rights_confirmed
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && inputs.rights_confirmed
+        with:
+          name: operative-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/operative/site
+      - name: Verify unique artifact before deployment
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && inputs.rights_confirmed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: operative-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" | jq -r --arg name "$ARTIFACT_NAME" '.artifacts[]|select(.name==$name and .expired==false)|.id')
+            if [ -n "$ids" ] && [ "$(printf '%s\n' "$ids"|wc -l)" -eq 1 ]; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+  deploy:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && inputs.rights_confirmed
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+        with:
+          artifact_name: operative-pages-${{ github.run_id }}-${{ github.run_attempt }}
