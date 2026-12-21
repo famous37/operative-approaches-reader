@@ -4,12 +4,23 @@
 let surface=null,active=null,openToken=0,renderToken=0,task=null,timer=0,lastKey='';
 const root=new URL('.',location.href);
 const docs=new Map();
-let configPromise,enginePromise;
-const config=()=>configPromise??=fetch(new URL('chunks.json',root)).then(r=>{if(!r.ok)throw Error('PDF index '+r.status);return r.json()});
-const engine=()=>enginePromise??=import(new URL('_pdfjs/build/pdf.mjs',root).href).then(pdf=>{
-  pdf.GlobalWorkerOptions.workerSrc=new URL('_pdfjs/build/pdf.worker.mjs',root).href;
-  return pdf;
-});
+let configPromise,enginePromise,engineRetry=0;
+const config=()=>configPromise??=fetch(new URL('chunks.json',root)).then(r=>{if(!r.ok)throw Error('PDF index '+r.status);return r.json()}).catch(error=>{configPromise=null;throw error});
+// A failed ESM request stays in the browser module map until its URL changes.
+function engine(){
+  if(enginePromise)return enginePromise;
+  const url=new URL('_pdfjs/build/pdf.mjs',root);
+  if(engineRetry)url.searchParams.set('retry',String(engineRetry));
+  enginePromise=import(url.href).then(pdf=>{
+    pdf.GlobalWorkerOptions.workerSrc=new URL('_pdfjs/build/pdf.worker.mjs',root).href;
+    return pdf;
+  }).catch(error=>{
+    enginePromise=null;
+    engineRetry++;
+    throw error;
+  });
+  return enginePromise;
+}
 function cancelRender(){
   clearTimeout(timer);++renderToken;
   if(task){task.cancel();task=null;}
@@ -58,7 +69,8 @@ async function getDoc(c,index){
 }
 async function invalidate(n){
   cancelRender();
-  const index=await config();
+  if(!configPromise)return;
+  const index=await configPromise;
   const c=index.chunks.find(x=>n>=x.first&&n<=x.last);
   if(!c)return;
   const entry=docs.get(c.url);docs.delete(c.url);

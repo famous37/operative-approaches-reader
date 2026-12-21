@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import sys
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=sys.argv[2] if len(sys.argv)>2 else None,args=['--no-sandbox'])
-    for route in ('?v=1.1.0',):
+    for route in ('?v=1.1.1',):
         for width in (390,430):
             p=browser.new_page(viewport={'width':width,'height':844},is_mobile=True,has_touch=True,
                     reduced_motion='reduce' if width==430 else 'no-preference',
@@ -23,6 +23,10 @@ with sync_playwright() as pw:
                 p.wait_for_timeout(300)
             def bars(visible):
                 p.wait_for_function("['header','footer'].every(s=>+getComputedStyle(document.querySelector(s)).opacity==="+str(int(visible))+")",timeout=2600)
+            if sys.argv[1].startswith('http://127.0.0.1'):
+                # Simulate either a module or index failure on a cold start.
+                target='pdf.mjs' if width==390 else 'chunks.json'
+                p.route('**/'+target,lambda route:route.abort('failed'),times=1)
             p.goto(sys.argv[1].rstrip('/')+'/'+route+'#s=9')
             wait(11)
             before=p.locator('#paper').bounding_box()
