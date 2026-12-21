@@ -37,7 +37,7 @@ fit=function(){
   const p=m.pages[n-1],c=getComputedStyle(view);
   // Measure a real CSS length, including clamp() and viewport-relative units.
   // The inset belongs to the scrollable stage, not the browser's scrollport.
-  stage.style.padding='var(--page-inset)';
+  stage.style.padding='var(--above) var(--page-inset) var(--below)';
   const g=getComputedStyle(stage);
   const pl=parseFloat(g.paddingLeft)||0,pr=parseFloat(g.paddingRight)||0;
   const pt=parseFloat(g.paddingTop)||0,pb=parseFloat(g.paddingBottom)||0;
@@ -89,11 +89,11 @@ $('fit').onclick=()=>{
   zoom=1;fit();centerPageStart();updateFitControl();
 };
 $('quickSearch').onclick=()=>{panel.showModal();setTab('search');$('search').focus()};
-uiProgress.oninput=()=>{scrubbing=true;hint.hidden=false;hint.textContent='Сторінка '+uiProgress.value+' / '+m.pages.length};
+uiProgress.oninput=()=>{scrubbing=true;hint.hidden=false;paintTrack(+uiProgress.value);hint.textContent=pageName(+uiProgress.value)+' · арк. '+uiProgress.value};
 uiProgress.onchange=()=>{scrubbing=false;hint.hidden=true;show(Number(uiProgress.value))};
-uiProgress.onblur=()=>{if(scrubbing){scrubbing=false;hint.hidden=true;uiProgress.value=n}};
+uiProgress.onblur=()=>{if(scrubbing){scrubbing=false;hint.hidden=true;uiProgress.value=n;paintTrack(n)}};
 $('page').addEventListener('focus',()=> $('page').select());
-function reading(on){document.body.classList.toggle('reading',on);$('exitRead').hidden=!on;requestAnimationFrame(()=>{fit();if(!on)$('full').focus({preventScroll:true})})}
+function reading(on){revealBars();document.body.classList.toggle('reading',on);$('exitRead').hidden=!on;requestAnimationFrame(()=>{fit();if(!on)$('full').focus({preventScroll:true})})}
 $('full').onclick=()=>reading(true);$('exitRead').onclick=()=>reading(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.open&&document.body.classList.contains('reading'))reading(false)});
 view.addEventListener('click',e=>{const a=e.target.closest('#links a[href^="#p="]');if(a){jumps.push(n);if(jumps.length>50)jumps.shift()}},true);
@@ -149,7 +149,7 @@ controls();window.addEventListener('resize',()=>requestAnimationFrame(fit));
     if(!m||!Number.isFinite(Number(p)))return;
     const target=Math.max(1,Math.min(m.pages.length,Math.trunc(Number(p))));
     if(target===lastVisible&&!busy&&!paper.hidden){n=target;controls();return}
-    const t=++seq;const previous=lastVisible;n=target;busy=true;
+    resetMotion();const t=++seq;const previous=lastVisible;n=target;busy=true;
     view.classList.add('loading');view.setAttribute('aria-busy','true');
     $('links').replaceChildren();controls();save('page',n);
     history.replaceState(null,'','#p='+n);
@@ -171,110 +171,171 @@ controls();window.addEventListener('resize',()=>requestAnimationFrame(fit));
         }
       }
       img.alt='Сторінка '+target;
-      centerPageStart();status.hidden=true;lastVisible=target;
+      centerPageStart();status.hidden=true;lastVisible=target;waitForReading();
       if(animation){animation.cancel();animation=null}
       if(!motion.matches&&typeof paper.animate==='function'){
-        animation=paper.animate([{opacity:.88},{opacity:1}],{duration:170,easing:'cubic-bezier(.2,.75,.25,1)'});
+        const offset=previous?Math.sign(target-previous)*Math.min(34,view.clientWidth*.055):0;
+        animation=paper.animate([{transform:'translate3d('+offset+'px,0,0)',opacity:.77},{transform:'translate3d(0,0,0)',opacity:1}],{duration:215,easing:'cubic-bezier(.18,.79,.24,1)'});
       }
       links(target,t);
     }catch(error){console.error('PDF page',target,error);if(t===seq){paper.hidden=true;stage.hidden=true;fitted=null;status.hidden=false;status.textContent='Не вдалося завантажити сторінку. Натисніть для повтору.'}}
     finally{if(t===seq){busy=false;status.classList.remove('floating');view.classList.remove('loading');view.removeAttribute('aria-busy')}}
   };
-  // Avoid retaining a document image through many page transitions; the core cache remains bounded.
-  const touchPoints=e=>Array.from(e.touches).map(t=>({x:t.clientX,y:t.clientY}));
-  const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
-  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-  let gesture=null,lastTap=null,blockClickUntil=0;
-  // Reset gesture state whenever a toolbar control changes the reading mode.
-  for(const id of ['fit','plus','minus','prev','next','full','exitRead']){
-    $(id).addEventListener('click',()=>{gesture=null;lastTap=null;blockClickUntil=0},true);
+// Shared touch recognizer. Apply the newest position only once per display frame.
+const pts=e=>Array.from(e.touches,t=>({x:t.clientX,y:t.clientY}));
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const center=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+const linkTarget=e=>!!e.target.closest('a,button,input,#status');
+const clock=()=>performance.now();
+let g=null,lastTap=null,blocked=0,frame=0,coast=0,zoomFrame=0,clickTimer=0;
+function stopKinetics(){
+  cancelAnimationFrame(coast);cancelAnimationFrame(zoomFrame);
+  cancelAnimationFrame(frame);frame=coast=zoomFrame=0;
+  clearTimeout(clickTimer);
+}
+function resetMotion(){
+  stopKinetics();g=lastTap=null;paper.style.translate='';
+}
+function settle(){
+  const from=paper.style.translate;
+  paper.style.translate='';
+  if(from&&!motion.matches)paper.animate([{translate:from},{translate:'0px'}],{duration:165,easing:'ease-out'});
+}
+function tapZoom(x,y){
+  resetMotion();
+  const r=view.getBoundingClientRect(),sx=x-r.left,sy=y-r.top;
+  const from=zoom,to=zoom>1.05?1:2;
+  const anchor=readAnchor(sx,sy),start=clock();
+  function tick(now){
+    const t=motion.matches?1:Math.min(1,Math.max(0,(now-start)/190));
+    zoom=from+(to-from)*(1-(1-t)**3);
+    fit();restoreAnchor(anchor,sx,sy);
+    if(t<1)zoomFrame=requestAnimationFrame(tick);
+    else {zoomFrame=0;if(to===1)centerPageHorizontal()}
   }
-  function tapZoom(x,y){
-    const r=view.getBoundingClientRect();
-    zoomAt(zoom>1.05?1:2,x-r.left,y-r.top);
+  tick(start);
+}
+function pinch(a,b){
+  const c=center(a,b),r=view.getBoundingClientRect();
+  settle();lastTap=null;
+  g={type:'pinch',pair:[a,b],dist:Math.max(8,distance(a,b)),startZoom:zoom,
+     anchor:readAnchor(c.x-r.left,c.y-r.top)};
+}
+function renderMove(){
+  frame=0;
+  if(!g||busy)return;
+  if(g.type==='pinch'){
+    const [a,b]=g.pair,c=center(a,b),r=view.getBoundingClientRect();
+    zoom=Math.max(.75,Math.min(5,g.startZoom*distance(a,b)/g.dist));
+    fit();restoreAnchor(g.anchor,c.x-r.left,c.y-r.top);
+  }else if(g.type==='pan'){
+    view.scrollLeft=g.left+g.origin.x-g.last.x;
+    view.scrollTop=g.top+g.origin.y-g.last.y;
+  }else if(g.type==='swipe'&&!motion.matches){
+    const d=g.last.x-g.origin.x;
+    const edge=d>0?n===1:n===m.pages.length;
+    paper.style.translate=(edge?10:48)*Math.tanh(d/140)+'px';
   }
-  function finishTap(g,t){
-    if(g.link||Date.now()-g.at>450||Math.hypot(t.clientX-g.start.x,t.clientY-g.start.y)>12){lastTap=null;return false}
-    const now=Date.now();
-    if(lastTap&&now-lastTap.t<=420&&Math.hypot(t.clientX-lastTap.x,t.clientY-lastTap.y)<32){
-      lastTap=null;blockClickUntil=performance.now()+450;tapZoom(t.clientX,t.clientY);return true;
-    }
-    lastTap={t:now,x:t.clientX,y:t.clientY};return false;
+}
+function flush(){
+  if(frame){cancelAnimationFrame(frame);renderMove()}
+}
+function drift(end){
+  if(motion.matches||clock()-end.time>90)return;
+  let vx=end.vx,vy=end.vy,at=clock();
+  function step(now){
+    const dt=Math.min(34,now-at);at=now;
+    const decay=Math.exp(-dt/185);
+    vx*=decay;vy*=decay;
+    const x=view.scrollLeft,y=view.scrollTop;
+    view.scrollLeft=x-vx*dt;view.scrollTop=y-vy*dt;
+    if((x!==view.scrollLeft||y!==view.scrollTop)&&Math.hypot(vx,vy)>.04)coast=requestAnimationFrame(step);
+    else coast=0;
   }
-  const canSwipe=()=>zoom<=1.01&&view.scrollWidth<=view.clientWidth+3;
-  const linkTarget=e=>e.target instanceof Element&&!!e.target.closest('a,button,input');
-  const stopOld=e=>e.stopImmediatePropagation();
-  function applyPinch(a,b){
-    if(!gesture||gesture.type!=='pinch')return;
-    const center=mid(a,b);
-    zoom=Math.max(.75,Math.min(5,gesture.z*dist(a,b)/gesture.distance));
-    fit();
-    const rect=paper.getBoundingClientRect();
-    view.scrollLeft+=rect.left+gesture.fx*rect.width-center.x;
-    view.scrollTop+=rect.top+gesture.fy*rect.height-center.y;
-    gesture.lastPair=[a,b];
-  }
-  function startPinch(a,b){
-    const center=mid(a,b),rect=paper.getBoundingClientRect();
-    if(!rect.width||!rect.height)return;
-    gesture={type:'pinch',z:zoom,distance:Math.max(1,dist(a,b)),fx:clampUnit((center.x-rect.left)/rect.width),fy:clampUnit((center.y-rect.top)/rect.height),lastPair:[a,b]};
-    lastTap=null;
-  }
-  function touchStart(e){
-    stopOld(e);if(!m||paper.hidden||busy){gesture=null;return}
-    const p=touchPoints(e);
-    if(p.length>=2){e.preventDefault();startPinch(p[0],p[1]);return}
-    if(p.length===1){gesture={type:'undecided',start:p[0],last:p[0],at:Date.now(),link:linkTarget(e),swipe:canSwipe()};}
-  }
-  function touchMove(e){
-    stopOld(e);if(!gesture||busy)return;
-    const p=touchPoints(e);
-    if(p.length>=2){e.preventDefault();if(gesture.type!=='pinch')startPinch(p[0],p[1]);applyPinch(p[0],p[1]);return}
-    if(p.length!==1||gesture.type==='pinch')return;
-    const pt=p[0],dx=pt.x-gesture.start.x,dy=pt.y-gesture.start.y;
-    if(gesture.type==='undecided'&&Math.hypot(dx,dy)>9){
-      gesture.type=gesture.swipe&&Math.abs(dx)>1.4*Math.abs(dy)?'swipe':'pan';
+  if(Math.hypot(vx,vy)>.12)coast=requestAnimationFrame(step);
+}
+function single(pt,type,link=false){
+  return {type,origin:pt,last:pt,time:clock(),start:clock(),vx:0,vy:0,link,
+    left:view.scrollLeft,top:view.scrollTop,swipe:zoom<=1.01&&view.scrollWidth<=view.clientWidth+3};
+}
+function startTouch(e){
+  e.stopImmediatePropagation();
+  flush();stopKinetics();
+  if(!m||busy||paper.hidden){g=null;return}
+  const p=pts(e);
+  if(p.length>=2){e.preventDefault();pinch(...p)}
+  else if(p.length===1)g=single(p[0],'pending',linkTarget(e));
+}
+function moveTouch(e){
+  e.stopImmediatePropagation();
+  if(!g||busy)return;
+  const p=pts(e);
+  if(p.length>=2){
+    if(g.type!=='pinch')pinch(...p);
+    g.pair=p;
+  }else if(p.length===1&&g.type!=='pinch'){
+    const pt=p[0],dx=pt.x-g.origin.x,dy=pt.y-g.origin.y;
+    if(g.type==='pending'){
+      if(Math.hypot(dx,dy)<8)return;
+      g.type=g.swipe&&Math.abs(dx)>1.45*Math.abs(dy)?'swipe':'pan';
       lastTap=null;
     }
-    if(gesture.type==='pan'||gesture.type==='swipe'){
-      e.preventDefault();
-      if(gesture.type==='pan'){view.scrollLeft-=pt.x-gesture.last.x;view.scrollTop-=pt.y-gesture.last.y;}
-      gesture.last=pt;
+    const now=clock(),dt=Math.max(6,now-g.time);
+    const v=(prev,d)=>.4*prev+.6*Math.max(-2.6,Math.min(2.6,d/dt));
+    g.vx=v(g.vx,pt.x-g.last.x);g.vy=v(g.vy,pt.y-g.last.y);
+    g.last=pt;g.time=now;
+  }else return;
+  e.preventDefault();hideBars();
+  if(!frame)frame=requestAnimationFrame(renderMove);
+}
+function endTouch(e){
+  e.stopImmediatePropagation();
+  if(!g)return;
+  flush();
+  const end=g,p=pts(e),t=e.changedTouches[0];
+  if(p.length>=2){pinch(...p);return}
+  if(p.length===1){g=single(p[0],'pan');blocked=clock()+300;return}
+  g=null;
+  if(end.type==='pending'){
+    if(end.link||!t||clock()-end.start>400){lastTap=null;blocked=0;return}
+    e.preventDefault();blocked=clock()+420;
+    const point={x:t.clientX,y:t.clientY,at:clock()};
+    if(lastTap&&point.at-lastTap.at<315&&distance(lastTap,point)<34){
+      clearTimeout(clickTimer);lastTap=null;hideBars();tapZoom(point.x,point.y)
+    }else{
+      lastTap=point;clickTimer=setTimeout(()=>{lastTap=null;toggleBars()},315)
     }
+    return;
   }
-  function touchEnd(e){
-    stopOld(e);if(!gesture)return;
-    const g=gesture, remaining=touchPoints(e);
-    if(g.type==='pinch'){
-      const ended=Array.from(e.changedTouches||[]).map(t=>({x:t.clientX,y:t.clientY}));
-      if(remaining.length===0&&ended.length===2)applyPinch(ended[0],ended[1]);
-      else if(remaining.length===1&&g.lastPair)applyPinch(g.lastPair[0],g.lastPair[1]);
-      else if(g.lastPair)applyPinch(g.lastPair[0],g.lastPair[1]);
-    }
-    if(remaining.length>=2){startPinch(remaining[0],remaining[1]);return}
-    if(remaining.length===1){gesture={type:'pan',start:remaining[0],last:remaining[0],at:Date.now(),swipe:false,link:false};blockClickUntil=performance.now()+350;return}
-    gesture=null;
-    const t=e.changedTouches[0];if(!t)return;
-    if(g.type==='swipe'){
-      e.preventDefault();blockClickUntil=performance.now()+350;
-      const dx=t.clientX-g.start.x,dy=t.clientY-g.start.y;
-      if(Math.abs(dx)>Math.min(85,view.clientWidth*.19)&&Math.abs(dx)>1.4*Math.abs(dy))show(n+(dx<0?1:-1));
-    }else if(g.type==='pan'||g.type==='pinch'){
-      e.preventDefault();blockClickUntil=performance.now()+350;
-    }else if(g.type==='undecided'){
-      if(finishTap(g,t))e.preventDefault();
-    }else lastTap=null;
-  }
-  function touchCancel(e){stopOld(e);gesture=null;lastTap=null;blockClickUntil=performance.now()+350;}
-  const opts={capture:true,passive:false};
-  view.addEventListener('touchstart',touchStart,opts);
-  view.addEventListener('touchmove',touchMove,opts);
-  view.addEventListener('touchend',touchEnd,opts);
-  view.addEventListener('touchcancel',touchCancel,opts);
-  view.addEventListener('click',e=>{if(busy||performance.now()<blockClickUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
-  view.addEventListener('dblclick',e=>{if(busy||linkTarget(e)||performance.now()<blockClickUntil)return;tapZoom(e.clientX,e.clientY)});
-  view.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
-  view.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
+  e.preventDefault();blocked=clock()+320;
+  if(end.type==='swipe'){
+    const dx=t.clientX-end.origin.x,dy=t.clientY-end.origin.y;
+    const flick=Math.abs(dx)>36&&Math.abs(dx)/Math.max(1,clock()-end.start)>.55;
+    const change=(flick||Math.abs(dx)>Math.min(95,view.clientWidth*.18))&&Math.abs(dx)>1.45*Math.abs(dy);
+    const target=n+(dx<0?1:-1);
+    settle();if(change&&target>=1&&target<=m.pages.length)show(target);
+  }else if(end.type==='pan')drift(end);
+  else if(end.type==='pinch'&&Math.abs(zoom-1)<.04){zoom=1;fit();centerPageHorizontal()}
+}
+const opts={capture:true,passive:false};
+view.addEventListener('touchstart',startTouch,opts);
+view.addEventListener('touchmove',moveTouch,opts);
+view.addEventListener('touchend',endTouch,opts);
+view.addEventListener('touchcancel',e=>{e.stopImmediatePropagation();settle();resetMotion();blocked=clock()+300},opts);
+view.addEventListener('click',e=>{
+  if(busy||clock()<blocked){e.preventDefault();e.stopImmediatePropagation()}
+},true);
+view.addEventListener('click',e=>{
+  if(linkTarget(e)||e.detail!==1||e.defaultPrevented)return;
+  clearTimeout(clickTimer);clickTimer=setTimeout(toggleBars,270)
+});
+view.addEventListener('dblclick',e=>{
+  if(busy||linkTarget(e)||clock()<blocked)return;
+  clearTimeout(clickTimer);tapZoom(e.clientX,e.clientY)
+});
+for(const k of ['gesturestart','gesturechange'])view.addEventListener(k,e=>e.preventDefault(),{passive:false});
+document.addEventListener('pointerdown',e=>{if(!view.contains(e.target))resetMotion()},true);
+window.addEventListener('blur',resetMotion);
   // Browser back/escape closes the dialog; input interaction remains native.
   panel.addEventListener('click',e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()}});
   if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>requestAnimationFrame(fit));ro.observe(view)}
@@ -310,11 +371,11 @@ controls();window.addEventListener('resize',()=>requestAnimationFrame(fit));
   view.addEventListener('pointerleave',e=>{if(drag&&!drag.moved)endDrag(e)});
   view.addEventListener('click',e=>{if(performance.now()<suppressMouseClick){e.preventDefault();e.stopImmediatePropagation();}},true);
   view.addEventListener('wheel',e=>{
-    if(!e.ctrlKey||!m||isBusy()||paper.hidden)return;
+    if(!(e.ctrlKey||e.metaKey)||!m||isBusy()||paper.hidden)return;
     e.preventDefault();
     const r=view.getBoundingClientRect();
     const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?view.clientHeight:1);
-    zoomAt(zoom*Math.exp(-Math.max(-200,Math.min(200,delta))*.005),e.clientX-r.left,e.clientY-r.top);
+    wheelZoom(delta,e.clientX-r.left,e.clientY-r.top);
   },{passive:false});
   document.addEventListener('keydown',e=>{
     if(e.defaultPrevented||!m||panel.open||$('viewSettings').open||(e.target instanceof Element&&!!e.target.closest('input,textarea,select,[contenteditable="true"]'))||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
@@ -510,7 +571,7 @@ controls();window.addEventListener('resize',()=>requestAnimationFrame(fit));
   function currentPath(){
     current=findCurrent();
     locationBox.replaceChildren();
-    const title=document.createElement('strong');title.textContent='Стор. '+n;
+    const title=document.createElement('strong');title.textContent=pageName(n)+' · арк. '+n;
     locationBox.append(title,document.createTextNode(current?' · '+[...ancestors(current),current].map(x=>x.title).join(' / '):' · Початок книги'));
   }
   function expandCurrent(){currentPath();for(const a of ancestors(current))expanded.add(a.id)}
@@ -530,11 +591,11 @@ controls();window.addEventListener('resize',()=>requestAnimationFrame(fit));
       const toggle=document.createElement('button');toggle.type='button';toggle.className='toc-toggle';toggle.setAttribute('aria-expanded',String(expanded.has(node.id)));toggle.setAttribute('aria-label',(expanded.has(node.id)?'Згорнути: ':'Розгорнути: ')+node.title);toggle.append(arrow());
       toggle.onclick=()=>{const old=list.scrollTop;if(expanded.has(node.id))expanded.delete(node.id);else expanded.add(node.id);render();list.scrollTop=old;list.querySelector('[data-node="'+node.id+'"] .toc-toggle')?.focus({preventScroll:true})};row.append(toggle);
     }else if(!flat){const spacer=document.createElement('span');spacer.className='toc-spacer';spacer.setAttribute('aria-hidden','true');row.append(spacer)}
-    const go=document.createElement('button');go.type='button';go.className='toc-go';go.setAttribute('aria-label',node.title+', сторінка '+node.page);
+    const go=document.createElement('button');go.type='button';go.className='toc-go';go.setAttribute('aria-label',node.title+', '+pageName(node.page));
     if(node===current)go.setAttribute('aria-current','location');
     const labels=document.createElement('span');labels.className='toc-go-label';const title=document.createElement('span');title.className='toc-go-title';title.textContent=node.title;labels.append(title);
     if(flat&&node.parent){const ctx=document.createElement('span');ctx.className='toc-go-context';ctx.textContent=ancestors(node).map(x=>x.title).join(' › ');labels.append(ctx)}
-    const p=document.createElement('span');p.className='toc-page';p.textContent=String(node.page);go.append(labels,p);go.onclick=()=>jump(node);row.append(go);return row;
+    const p=document.createElement('span');p.className='toc-page';p.textContent=pageName(node.page);go.append(labels,p);go.onclick=()=>jump(node);row.append(go);return row;
   }
   function render(){
     if(!active||!nodes.length)return;
@@ -542,7 +603,7 @@ controls();window.addEventListener('resize',()=>requestAnimationFrame(fit));
     const tree=document.createElement('div');tree.className='toc-tree';
     if(query){
       const words=norm(query).split(' ').filter(Boolean);
-      const matches=nodes.filter(x=>words.every(w=>x.key.includes(w))||norm(x.page)===norm(query));
+      const matches=nodes.filter(x=>words.every(w=>x.key.includes(w))||norm(pageName(x.page).replace('с. ',''))===norm(query));
       for(const node of matches.slice(0,limit))tree.append(rowFor(node,true));
       $('note').textContent='Знайдено: '+matches.length+' із '+nodes.length;
       if(!matches.length){const e=document.createElement('div');e.className='toc-empty';e.textContent='Нічого не знайдено. Спробуйте інший запит.';tree.append(e)}
@@ -584,4 +645,206 @@ controls();window.addEventListener('resize',()=>requestAnimationFrame(fit));
   new MutationObserver(()=>{
     if(active&&$('tabToc').getAttribute('aria-pressed')==='true'&&!list.querySelector('.toc-tree'))render();
   }).observe(list,{childList:true});
+}
+
+;
+'use strict';
+function pageName(i){return i===1?'Обкладинка':i===2?'Передмова':'с. '+(i-2)}
+function sectionName(i){
+ let title='Обкладинка';
+ for(const t of m.toc)if(t.level===1&&t.page<=i)title=t.title;
+ return title;
+}
+function rememberJump(p){
+ if(p===n)return;
+ jumps.push(n);
+ if(jumps.length>50)jumps.shift();
+}
+function paintTrack(p){
+ uiProgress.style.setProperty('--pos',100*(p-1)/(m.pages.length-1)+'%');
+ uiProgress.setAttribute('aria-valuetext',pageName(p)+' · арк. '+p+' із '+m.pages.length);
+}
+(()=>{
+ const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+ const book=icon('M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m6 0 4-1');
+ const flag=icon('M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z');
+ const railIcon=icon('M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M9 4v16');
+ const header=document.querySelector('header'),sub=header.querySelector('p'),desk=document.createElement('div');
+ const credit=sub.textContent;
+ desk.id='workspace';view.before(desk);desk.append(view);
+ const aside=document.createElement('aside');
+ aside.id='rail';aside.ariaLabel='Розділи книги';desk.prepend(aside);
+ aside.innerHTML='<div class="railTop"><strong>Розділи книги</strong><button id="fold" aria-label="Сховати бічну панель" title="Сховати бічну панель">'+railIcon+'</button></div><nav id="parts"></nav><button id="allMarks">'+flag+'Закладки <span></span></button><small></small>';
+ aside.querySelector('small').textContent=credit.replace(' · ','\n');
+ header.insertAdjacentHTML('afterbegin','<button id="expandRail" aria-label="Відкрити бічну панель" title="Відкрити бічну панель">'+railIcon+'</button>');
+ $('toc').innerHTML=book+'<span>Зміст</span>';
+ $('quickSearch').insertAdjacentHTML('beforeend','<span>Пошук у книзі</span><kbd>/</kbd>');
+ const theme=$('theme');
+ const duplicate=theme.cloneNode(true);duplicate.id='themeTop';duplicate.onclick=()=>theme.click();
+ header.insertBefore(duplicate,$('full'));
+ const ret=$('backJump').cloneNode(true);ret.id='returnPage';ret.onclick=()=>$('backJump').click();
+ document.querySelector('.nav-group').prepend(ret);
+ let buttons=[];
+ function loadParts(){
+  if(buttons.length||!m)return;
+  const parts=m.toc.filter(t=>t.level===1);
+  buttons=parts.map(({page,title})=>{
+   const b=document.createElement('button'),badge=document.createElement('span');
+   const match=title.match(/^(\d+)\s+/);
+   if(match)badge.textContent=match[1].padStart(2,'0');
+   else badge.innerHTML=page===1?book:icon('M5 6h14M5 12h14M5 18h10');
+   b.append(badge,document.createTextNode(title.replace(/^\d+\s+/,'')));
+   b.title=pageName(page);
+   b.onclick=()=>{rememberJump(page);show(page)};
+   $('parts').append(b);return {b,page}
+  })
+ }
+ function toggleRail(off){
+  desk.classList.toggle('folded',off);header.classList.toggle('folded',off);save('railHidden',off);fit();
+ }
+ $('fold').onclick=()=>toggleRail(true);$('expandRail').onclick=()=>toggleRail(false);
+ toggleRail(read('railHidden',false));
+ $('allMarks').onclick=()=>{panel.showModal();setTab('marks')};
+ $('page').title='Номер аркуша';
+ $('printed').onclick=()=>$('quickSearch').click();
+ $('printed').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();$('printed').click()}};
+ const before=controls;
+ controls=function(){
+  before();$('allMarks').disabled=!m;
+  if(!m)return;
+  $('mark').innerHTML=flag;
+  $('mark').title=marks.includes(n)?'Прибрати закладку':'Додати закладку';
+  $('allMarks').querySelector('span').textContent=marks.length;
+  const title=sectionName(n);
+  sub.textContent=n===1?(matchMedia('(min-width:1000px)').matches?'Друге видання · Український переклад':'Переклад · д-р Василь Шлемко'):title;
+  sub.title=title;
+  $('printed').textContent=pageName(n);loadParts();
+  ret.hidden=!jumps.length;ret.disabled=!jumps.length;
+  if(jumps.length)ret.title='Назад · '+pageName(jumps.at(-1));
+  buttons.forEach(({b,page},k)=>{
+   if(n>=page&&n<(buttons[k+1]?.page||Infinity)){
+    if(!b.hasAttribute('aria-current')){
+     b.setAttribute('aria-current','location');
+     const list=$('parts');
+     if(list.clientHeight)list.scrollTop=b.offsetTop-list.clientHeight*.4;
+    }
+   }else b.removeAttribute('aria-current');
+  });
+  if(!scrubbing)paintTrack(n);
+ };
+ controls();
+ const color=()=>document.querySelector('meta[name=theme-color]').content=document.body.classList.contains('dark')?'#0b1722':'#102a40';
+ theme.addEventListener('click',color);color();
+ document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!e.target.matches('input,textarea')){
+   e.preventDefault();$('quickSearch').click()
+  }
+ });
+})();
+
+;
+// Stable scroll geometry: only opacity and translation change during auto-hide.
+const bars=[document.querySelector('header'),document.querySelector('footer')];
+const pageBody=document.body;
+let idleTimer,mouseStart;
+function revealBars(){
+  clearTimeout(idleTimer);
+  pageBody.classList.remove('quiet');
+  for(const b of bars)b.inert=false;
+}
+function hideBars(){
+  if(pageBody.classList.contains('quiet')||pageBody.classList.contains('reading')||
+     document.querySelector('dialog[open]')||scrubbing||!m||paper.hidden)return;
+  if(document.activeElement?.matches('input:focus'))document.activeElement.blur();
+  pageBody.classList.add('quiet');
+  for(const b of bars)b.inert=true;
+}
+function toggleBars(){
+  if(pageBody.classList.contains('reading')){reading(false);return}
+  if(pageBody.classList.contains('quiet'))revealBars();
+  else hideBars();
+}
+function waitForReading(){
+  clearTimeout(idleTimer);
+  if(!matchMedia('(pointer:coarse)').matches)return;
+  idleTimer=setTimeout(()=>{
+    if(!document.activeElement?.matches('input,button:focus-visible')&&!view.hasAttribute('aria-busy'))hideBars()
+  },6000);
+}
+function measureBars(){
+  if(pageBody.classList.contains('reading'))return;
+  for(const [i,key] of ['--head','--foot'].entries())
+    document.documentElement.style.setProperty(key,bars[i].offsetHeight+'px');
+  fit();
+}
+measureBars();
+if(window.ResizeObserver){
+  const watch=new ResizeObserver(measureBars);
+  for(const b of bars)watch.observe(b);
+}
+window.addEventListener('resize',measureBars);
+for(const bar of bars){
+  bar.addEventListener('pointerdown',()=>clearTimeout(idleTimer));
+  bar.addEventListener('pointerup',waitForReading);
+}
+for(const dialog of document.querySelectorAll('dialog')){
+  dialog.addEventListener('close',()=>{revealBars();waitForReading()});
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'||e.key==='Tab'||e.key==='/')revealBars();
+  if(!document.querySelector('dialog[open]')&&!e.target.matches('input')&&['ArrowDown','ArrowLeft','ArrowRight','PageDown','PageUp'].includes(e.key))hideBars();
+},true);
+view.addEventListener('pointerdown',e=>{
+  clearTimeout(idleTimer);mouseStart=e.pointerType==='mouse'?{x:e.clientX,y:e.clientY}:null;
+},{passive:true});
+document.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return;
+  if(e.buttons&&mouseStart&&Math.hypot(e.clientX-mouseStart.x,e.clientY-mouseStart.y)>6)hideBars();
+  else if(!e.buttons&&(e.clientY<52||e.clientY>innerHeight-56))revealBars();
+},{passive:true});
+document.addEventListener('pointerup',()=>{mouseStart=null},{passive:true});
+view.addEventListener('wheel',e=>{
+  if(e.ctrlKey||e.deltaY>1)hideBars();
+  else if(e.deltaY< -2&&view.scrollTop<40)revealBars()
+},{passive:true});
+view.addEventListener('click',e=>{if(e.target.closest('a'))revealBars()},true);
+const themeIcon=()=>{
+  const dark=pageBody.classList.contains('dark');
+  const icon=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/>';
+  $('i-theme').innerHTML=icon;
+  document.querySelector('meta[name=theme-color]').content=dark?'#0d1923':'#e5edf0';
+};
+$('theme').addEventListener('click',themeIcon);themeIcon();
+$('i-prev').innerHTML='<path d="M19 12H5m6-6-6 6 6 6"/>';
+$('i-next').innerHTML='<path d="M5 12h14m-6-6 6 6-6 6"/>';
+$('i-back').innerHTML='<path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/>';
+$('i-page').innerHTML='<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/>';
+$('i-fit').innerHTML='<path d="M3 5v14M21 5v14M6 12h12M9 9l-3 3 3 3m6-6 3 3-3 3"/>';
+$('i-search').innerHTML='<circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/>';
+$('i-full').innerHTML='<path d="M9 4H6a2 2 0 0 0-2 2v3m11-5h3a2 2 0 0 1 2 2v3M4 15v3a2 2 0 0 0 2 2h3m6 0h3a2 2 0 0 0 2-2v-3"/>';
+$('viewSettings').querySelector('.settings-content').insertAdjacentHTML('beforeend',
+ '<details id="guide"><summary>Жести й клавіші</summary><p>Торкніться сторінки, щоб сховати або повернути панелі. Двічі торкніться потрібного фрагмента, щоб збільшити його або відновити масштаб.</p><p>Гортайте одним пальцем ліворуч або праворуч. На збільшеній сторінці один палець пересуває зображення, а два змінюють масштаб.</p><p>На комп’ютері підведіть курсор до верхнього або нижнього краю, щоб повернути панелі. Клавіші ← → гортають сторінки, + і − змінюють масштаб, 0 скидає його, F вмикає режим читання, / відкриває пошук.</p></details>');
+waitForReading();
+// Trackpads produce multiple momentum events per gesture. Turn at most once.
+let trackTime=-Infinity,trackDistance=0,turned=false,wheelDelta=0,wheelPoint,wheelFrame=0;
+view.addEventListener('wheel',e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||zoom>1.01||view.scrollWidth>view.clientWidth+3||
+     Math.abs(e.deltaX)<=1.7*Math.abs(e.deltaY)||!m)return;
+  if(e.cancelable)e.preventDefault();
+  const now=performance.now();
+  if(now-trackTime>210){turned=false;trackDistance=0}
+  trackTime=now;
+  if(turned||view.hasAttribute('aria-busy'))return;
+  trackDistance+=e.deltaX*(e.deltaMode===1?16:e.deltaMode===2?view.clientWidth:1);
+  if(Math.abs(trackDistance)<Math.min(105,view.clientWidth*.16))return;
+  turned=true;const target=n+Math.sign(trackDistance);
+  if(target>=1&&target<=m.pages.length){hideBars();show(target)}
+},{passive:false});
+function wheelZoom(delta,x,y){
+  wheelDelta+=delta;wheelPoint={x,y};
+  if(!wheelFrame)wheelFrame=requestAnimationFrame(()=>{
+    wheelFrame=0;
+    if(!view.hasAttribute('aria-busy'))zoomAt(zoom*Math.exp(-Math.max(-200,Math.min(200,wheelDelta))*.005),wheelPoint.x,wheelPoint.y);
+    wheelDelta=0;
+  })
 }

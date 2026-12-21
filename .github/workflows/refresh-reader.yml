@@ -1,0 +1,44 @@
+name: Refresh published reader interface
+on:
+  push:
+    branches: [main]
+    paths: ['reader/ui.js','reader/reader.js','reader/index.html','reader/style.css','.github/workflows/refresh-reader.yml']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: operative-reader-pages
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify public book assets and stage new interface
+        run: python reader/refresh.py /tmp/site
+      - name: Browser, layout and touch regressions
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium firefox webkit
+          for browser in chromium firefox webkit; do python reader/test.py /tmp/site "$browser"; done
+          python -m http.server 8171 -b 127.0.0.1 -d /tmp/site &
+          trap 'kill $!' EXIT
+          python reader/test_touch.py http://127.0.0.1:8171
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: operative-ui-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+        with:
+          artifact_name: operative-ui-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Check live reader
+        run: python reader/test_touch.py "${{ steps.deployment.outputs.page_url }}"
