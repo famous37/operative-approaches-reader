@@ -26,15 +26,15 @@ jobs:
         run: |
           set -euo pipefail
           node --check library-app/app.js
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17915477486/zip > verified.zip
-          echo '5a3842e164ab92c3df7edec4abc3e21aacba8d1ddf95efa30a619f7dd8199ec7  verified.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17933609220/zip > verified.zip
+          echo '5d164eba50e227bffdee706e9ffd4983fe4f5f7d261a30238a8d1e0fe366baf6  verified.zip' | sha256sum -c -
           mkdir dist
           unzip -p verified.zip artifact.tar | tar -xf - -C dist
-          test ! -e dist/library
+          test -f dist/library/index.html
           for name in index.html charnley/ao/index.html elbow-forearm/ao/index.html foot-ankle/ao/index.html soft-tissue/ao/index.html clinical-atlas/ao/index.html diabetic-foot/ao/index.html infection/ao/index.html; do
             curl -fsSL --retry 3 "https://famous37.github.io/operative-approaches-reader/$name" | cmp - "dist/$name"
           done
-          mkdir dist/library
+          test -f dist/library/app.js
           cp library-app/{index.html,app.js,app.webmanifest,icon-192.png,icon-512.png} dist/library/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

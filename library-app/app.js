@@ -44,7 +44,10 @@ function bind(f,book){
   if(s&&t&&t.clientY-s[1]>88&&Math.abs(t.clientX-s[0])<40&&!e.touches.length)exit()
  },{capture:true,passive:true});
  if(!view||!paper||!page)return;
- let ready=false,tm;const id='position.'+book[0];
+ if(!installed&&w.matchMedia('(pointer:fine)').matches)f.focus({preventScroll:true});
+ let ready=false,tm,interacted=false;
+ const interrupt=()=>{interacted=true;ready=true};
+ for(const type of ['pointerdown','touchstart','keydown','wheel'])d.addEventListener(type,interrupt,{capture:true,passive:true,once:true});const id='position.'+book[0];
  const capture=()=>{
   if(!ready||paper.hidden||!paper.clientWidth||f!==frame||!view.clientHeight)return;
   const p=Number(new URLSearchParams(w.location.hash.slice(1)).get('p')||page.value);
@@ -52,20 +55,34 @@ function bind(f,book){
   const z=parseFloat(d.getElementById('zoomValue')?.textContent)/100;
   const v=view.getBoundingClientRect(),r=paper.getBoundingClientRect();
   if(!r.width||!r.height)return;
-  put(id,JSON.stringify({p,z,x:(v.left+view.clientWidth/2-r.left)/r.width,y:(v.top+view.clientHeight/2-r.top)/r.height,fit:d.getElementById('fit')?.getAttribute('aria-pressed')}));
+  put(id,JSON.stringify({p,z,sw:view.scrollWidth,sh:view.scrollHeight,cw:view.clientWidth,ch:view.clientHeight,left:view.scrollLeft,top:view.scrollTop,x:(v.left+view.clientWidth/2-r.left)/r.width,y:(v.top+view.clientHeight/2-r.top)/r.height,fit:d.getElementById('fit')?.getAttribute('aria-pressed')}));
  };
  save=capture;
  let prev;try{prev=JSON.parse(get(id))}catch{}
  let tries=0;
  const restore=()=>{
-  if(f!==frame)return;
+  if(f!==frame||interacted)return;
   if(++tries>90||!prev){ready=true;return}
   if(paper.hidden||!paper.clientWidth||Number(page.value)!==prev.p){setTimeout(restore,90);return}
   try{
     const fit=d.getElementById('fit');
     if(fit&&prev.fit&&fit.getAttribute('aria-pressed')!==prev.fit&&fit.getAttribute('aria-pressed')!==null)fit.click();
     if(typeof w.zoomAt==='function'&&prev.z>=.75&&prev.z<=5)w.zoomAt(prev.z);
-    if(typeof w.restoreAnchor==='function'&&Number.isFinite(prev.x)&&Number.isFinite(prev.y))w.restoreAnchor({fx:prev.x,fy:prev.y},view.clientWidth/2,view.clientHeight/2);
+    const settle=()=>{
+     if(interacted||f!==frame||paper.hidden||Number(page.value)!==prev.p)return;
+     const v=view.getBoundingClientRect(),r=paper.getBoundingClientRect();
+     if(!r.width||!r.height)return;
+     if(Math.abs(prev.cw-view.clientWidth)<4&&Math.abs(prev.ch-view.clientHeight)<4&&Math.abs(prev.sw-view.scrollWidth)<6&&Math.abs(prev.sh-view.scrollHeight)<6){
+       view.scrollTop=prev.top;view.scrollLeft=prev.left;
+     }else if(Number.isFinite(prev.x)&&Number.isFinite(prev.y)){
+       view.scrollLeft+=r.left+r.width*prev.x-v.left-view.clientWidth/2;
+       view.scrollTop+=r.top+r.height*prev.y-v.top-view.clientHeight/2;
+     }
+    };
+    settle();requestAnimationFrame(settle);
+    for(const ms of [100,320,740,1250])setTimeout(settle,ms);
+    setTimeout(()=>{ready=true},1280);
+    return;
   }catch{}
   ready=true;
  };
@@ -90,5 +107,5 @@ addEventListener('hashchange',route);addEventListener('keydown',key,true);
 addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;el('install').hidden=false});
 el('install').onclick=()=>{if(promptEvent)promptEvent.prompt();el('install').hidden=true};
-if(installed&&!location.hash&&getBook(get('active')))history.replaceState(null,'','#'+get('active'));
+if(installed&&!location.hash&&getBook(get('active')))history.pushState(null,'','#'+get('active'));
 catalog();route();
