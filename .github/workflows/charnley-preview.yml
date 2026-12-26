@@ -1,30 +1,64 @@
-name: Charnley isolated preview
+name: Charnley reader preview
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/charnley-preview.yml','charnley-preview/**']
 permissions:
   contents: read
-
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: operative-reader-pages
+  cancel-in-progress: false
 jobs:
-  check:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: charnley-preview
           persist-credentials: false
       - run: pip install -q pymupdf pillow
-      - uses: actions/checkout@v4
-        with:
-          ref: 79b0c887d4f891ab6fc31de852bb91a8b1e1b03c
-          path: pack
-          sparse-checkout: packs/charnley
-          persist-credentials: false
-      - name: Verify the source of the test edition
+      - name: Verify the exact pre-change Pages archive and restore it unchanged
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          cat pack/packs/charnley/part-*.bin > book.zip
-          echo 'c89b5c551b3302f0ee29ead6b5be5c9cf49361f2868cbd8576cae1ea46dbe3d5  book.zip' | sha256sum -c -
-          mkdir -p dist
-          unzip -q book.zip -d dist
-      - run: python charnley-preview/measure.py
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17933499859/zip > verified.zip
+          echo '26f43fba2bb26eea5469fee55c94f92f929c963dfe8313560f5c1e028d9a1320  verified.zip' | sha256sum -c -
+          mkdir dist
+          unzip -p verified.zip artifact.tar | tar -xf - -C dist
+          test ! -e dist/charnley/preview
+          for name in index.html charnley/ao/index.html elbow-forearm/ao/index.html foot-ankle/ao/index.html soft-tissue/ao/index.html clinical-atlas/ao/index.html diabetic-foot/ao/index.html infection/ao/index.html; do
+            curl -fsSL --retry 3 "https://famous37.github.io/operative-approaches-reader/$name" | cmp - "dist/$name"
+          done
+      - name: Add only the independent reader and verify all original files
+        run: |
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > original.sha256
+          python charnley-preview/measure.py
+          python charnley-preview/build.py
+          sha256sum --quiet -c original.sha256
+          node --check dist/charnley/preview/reader-native.js
+          node --check dist/charnley/preview/chunk-engine.js
+      - name: Check reading controls at phone and desktop widths
+        run: |
+          pip install -q playwright
+          playwright install chromium > /dev/null
+          python -m http.server 8124 --directory dist > /tmp/reader-tests.log 2>&1 &
+          python -u charnley-preview/test.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          retention-days: 7
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

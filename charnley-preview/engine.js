@@ -9,12 +9,12 @@ function warm(n){
   const epoch=warmGeneration;
   warmTimer=setTimeout(async()=>{
     if(epoch!==warmGeneration||active?.n!==n||document.hidden)return;
-    const index=await config();
-    const limit=navigator.deviceMemory&&navigator.deviceMemory<=2?1:2;
+    const index=await config().catch(()=>null);if(!index)return;
+    const limit=navigator.deviceMemory&&navigator.deviceMemory<=2?1:navigator.deviceMemory>=8?3:2;
     for(const [id,p] of warmed){
       if(Math.abs(id-n)>2){warmed.delete(id);try{p.cleanup()}catch{}}
     }
-    for(const k of [n+direction,n-direction].slice(0,limit)){
+    for(const k of [n+direction,n-direction,n+2*direction].slice(0,limit)){
       if(epoch!==warmGeneration||document.hidden||active?.n!==n)break;
       const c=index.chunks.find(x=>k>=x.first&&k<=x.last);
       if(!c||warmed.has(k))continue;
@@ -34,13 +34,21 @@ function warm(n){
     }
   },260)
 }
-async function detail(n,rect,canvas,width,height){
- if(!active||active.n!==n)return;
- const page=active.page,w=rect[2]-rect[0],h=rect[3]-rect[1];
- const scale=Math.min(6,Math.max(2,Math.min(width/w,height/h)*Math.min(2.5,devicePixelRatio||1)*1.7),Math.sqrt(7500000/(w*h)),4096/Math.max(w,h));
- const viewport=page.getViewport({scale,offsetX:-rect[0]*scale,offsetY:-rect[1]*scale});
- canvas.width=Math.ceil(w*scale);canvas.height=Math.ceil(h*scale);
- await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),canvas,viewport,background:'white'}).promise;
-}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWarm();else if(active)warm(active.n)});
+
+
+async function neighbor(k,canvas,width,height){
+  const index=await config(),c=index.chunks.find(x=>k>=x.first&&k<=x.last);
+  if(!c||!active||!canvas.isConnected)return;
+  const doc=await getDoc(c,index);
+  if(!canvas.isConnected)return;
+  const page=await doc.getPage(k-c.first+1);
+  if(!canvas.isConnected)return;
+  const g=m.pages[k-1],density=Math.min(devicePixelRatio||1,2,Math.sqrt(4000000/(width*height)),4096/Math.max(width,height));
+  const scale=width*density/g.width;
+  const viewport=page.getViewport({scale,offsetX:-g.x*scale,offsetY:-g.y*scale});
+  canvas.width=Math.ceil(width*density);canvas.height=Math.ceil(height*density);
+  await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),canvas,viewport,background:'white'}).promise;
+  canvas.dataset.rendered=String(k);
+}
 
