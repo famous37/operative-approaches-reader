@@ -42,7 +42,7 @@ patch('index.html',[
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-09')])
+ ('charnley-722-20261226','charnley-preview-10')])
 engine=out/'chunk-engine.js'
 core=engine.read_text()
 core=core[:core.index('function cancelRender()')]+core[core.index('async function dispose('):core.index('async function invalidate(')]
@@ -53,7 +53,7 @@ text=(out/file).read_text()
 text=text[:text.index(" const count=document.querySelector('.count');")]+text[text.index(" const before=controls;",text.index(" const count=document.querySelector('.count');")):]
 idx=text.index('async function search(){')
 text=text[:idx]+read('search.js')+'\n'+text[text.index("$('prev').onclick=",idx):]
-(out/file).write_text(text+'\n'+read('features.js')+'\n'+read('layouts.js')+'\n'+read('controls.js'))
+(out/file).write_text(text+'\n'+read('features.js')+'\n'+read('layouts.js')+'\n'+read('controls.js')+'\n'+read('fast-scroll.js'))
 patch(file,[
  ("function hideBars(){","function hideBars(manual=false){if(!manual&&$('pinBars').checked)return;"),
  ("else hideBars();","else hideBars(true);"),
@@ -102,7 +102,7 @@ patch('index.html',[('</form>', '</form><div id="recent" hidden></div>')])
 patch('chunk-engine.js',[
  ("return r.json()});","return r.json()}).catch(e=>{configPromise=null;throw e});"),
  ("  return pdf;\n});","  return pdf;\n}).catch(e=>{enginePromise=null;throw e});")])
-with (out/'style.css').open('a') as css:css.write('\n'+read('preview.css'))
+with (out/'style.css').open('a') as css:css.write('\n'+read('preview.css')+'\n'+read('fast-scroll.css'))
 
 
 # One scheduled resize per frame, shared by mobile browser chrome, bars and the viewport.
@@ -157,11 +157,8 @@ replace_block("function settle(){","function tapZoom(", "")
 replace_block("  }else if(g.type==='swipe'&&!motion.matches){","function flush(){","  }\n}\n")
 text=text.replace("  window.aoNative.attach(surface);","").replace("settle();","").replace("paper.style.translate='';","")
 text=text.replace("if(!m||paper.hidden||!view.clientWidth", "if(view.dataset.preparing||!m||paper.hidden||!view.clientWidth")
-text=text.replace("if(!m||busy||paper.hidden){g=null;return}", "if(!m||paper.hidden){g=null;return}")
-text=text.replace("if(!g||busy)return;", "if(!g||busy&&g.type!=='swipe'&&g.type!=='pending')return;")
-text=text.replace("if(p.length>=2){e.preventDefault();pinch(...p)}", "if(p.length>=2){if(busy)return;e.preventDefault();pinch(...p)}")
-text=text.replace("if(g.type!=='pinch')pinch(...p);", "if(busy)return;if(g.type!=='pinch')pinch(...p);")
-text=text.replace("if(change&&target>=1&&target<=m.pages.length)show(target);", "if(change&&target!==n)show(target);")
+replace_block("function drift(end){","const opts={capture:true,passive:false}",read("gestures.js")+"\n")
+text=text.replace("e.target.closest('input,textarea,select,[contenteditable=", "e.target.closest('#fastGrip,input,textarea,select,[contenteditable=")
 text=text.replace("if(!m||paper.hidden||!Number.isFinite(value))", "if(view.dataset.preparing||!m||paper.hidden||!Number.isFinite(value))")
 text=text.replace("x.textContent='×';", """x.innerHTML='<svg aria-hidden="true"><use href="#i-close"/></svg>';""")
 (out/file).write_text(text)

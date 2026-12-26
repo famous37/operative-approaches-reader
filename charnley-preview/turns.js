@@ -43,6 +43,7 @@
     const t=++seq;
     if(!tracking){stopScrollTween();resetMotion()}
     busy=!tracking;
+    if(previous&&target!==previous&&!tracking)edgeSeek.pulse(target);
     n=target;nativePages.select(target);
     view.classList.add('loading');view.setAttribute('aria-busy','true');view.dataset.preparing='1';
     status.hidden=true;
@@ -81,7 +82,7 @@
       try{fit()}finally{preparedRight=null}
       img.alt='Сторінка '+target;
       lastVisible=target;status.hidden=true;
-      controls();positionOnOpen(tracking);savePage(target);
+      controls();edgeSeek.sync(target);positionOnOpen(tracking);savePage(target);
       if(canGlide&&Math.abs(view.scrollTop-startTop)<=view.clientHeight*2)glideToPage(startTop,view.scrollTop);
       old?.();
       links(target,t);paintHits();waitForReading();nativePages.warm(target);

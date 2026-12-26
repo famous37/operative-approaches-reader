@@ -167,18 +167,23 @@ for(const type of ['wheel','pointerdown','touchstart'])view.addEventListener(typ
 window.addEventListener('resize',stopScrollTween);
 function followScroll(){
  scrollTimer=0;
- if(scrollTween||!flowing()||!m||!positions.length||paper.hidden||view.hasAttribute('aria-busy'))return;
+ if(scrollTween||!flowing()||!m||!positions.length||paper.hidden||edgeSeek.active)return;
  const mid=view.scrollTop+view.clientHeight/2;
  let k=positions.findIndex(p=>mid<p.top+p.height+5)+1;
- if(!k)k=positions.length;
- if(k===n)return;
+ if(view.scrollTop<1)k=1;
+ else if(!k||view.scrollTop+view.clientHeight>=view.scrollHeight-1)k=positions.length;
+ edgeSeek.pulse(k);
+ if(k===n||view.hasAttribute('aria-busy'))return;
  following=true;show(k);following=false;
 }
 function scheduleFollow(){
  if(!flowing())return;
  if(!scrollTimer&&!scrollTween)scrollTimer=requestAnimationFrame(followScroll);
 }
-view.addEventListener('scroll',scheduleFollow,{passive:true});
+view.addEventListener('scroll',()=>{
+ if(flowing())scheduleFollow();
+ else if(!view.hasAttribute('aria-busy'))edgeSeek.pulse(n);
+},{passive:true});
 modeChoice.querySelector('input[value="'+chosenLayout+'"]').checked=true;
 syncGap();
 modeChoice.onchange=e=>{
