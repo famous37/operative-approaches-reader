@@ -44,7 +44,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 19c09eacc7c9dda46a5cfbbf705e0583210c1dfc
+          ref: ad0ec8358013f117466a4f944ea572a821944c0f
           path: new-readers
           persist-credentials: false
       - name: Restore all four previously deployed readers byte-identically
@@ -178,9 +178,11 @@ jobs:
           python diabetic-src/packs/diabetic-foot/test-reader.py http://127.0.0.1:8124
           python atlas-src/packs/clinical-atlas/test-reader.py http://127.0.0.1:8124
           python charnley-src/packs/charnley/test-reader.py http://127.0.0.1:8124
-          python new-readers/tests/soft-tissue.py http://127.0.0.1:8124
-          READER_URL=http://127.0.0.1:8124/elbow-forearm/ao/ python new-readers/tests/elbow-forearm.py
-          python new-readers/tests/foot-ankle.py http://127.0.0.1:8124
+          qa=0
+          python new-readers/tests/soft-tissue.py http://127.0.0.1:8124 || qa=1
+          READER_URL=http://127.0.0.1:8124/elbow-forearm/ao/ python new-readers/tests/elbow-forearm.py || qa=1
+          python new-readers/tests/foot-ankle.py http://127.0.0.1:8124 || qa=1
+          exit "$qa"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -211,7 +213,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 19c09eacc7c9dda46a5cfbbf705e0583210c1dfc
+          ref: ad0ec8358013f117466a4f944ea572a821944c0f
           path: new-readers
           persist-credentials: false
       - name: Verify live isolated reader and all four preserved readers
@@ -247,6 +249,8 @@ jobs:
           python atlas-src/packs/clinical-atlas/test-reader.py https://famous37.github.io/operative-approaches-reader
           python charnley-src/packs/charnley/test-reader.py https://famous37.github.io/operative-approaches-reader
           python new-readers/stage-readers.py live https://famous37.github.io/operative-approaches-reader
-          python new-readers/tests/soft-tissue.py https://famous37.github.io/operative-approaches-reader
-          READER_URL=https://famous37.github.io/operative-approaches-reader/elbow-forearm/ao/ python new-readers/tests/elbow-forearm.py
-          python new-readers/tests/foot-ankle.py https://famous37.github.io/operative-approaches-reader
+          qa=0
+          python new-readers/tests/soft-tissue.py https://famous37.github.io/operative-approaches-reader || qa=1
+          READER_URL=https://famous37.github.io/operative-approaches-reader/elbow-forearm/ao/ python new-readers/tests/elbow-forearm.py || qa=1
+          python new-readers/tests/foot-ankle.py https://famous37.github.io/operative-approaches-reader || qa=1
+          exit "$qa"
