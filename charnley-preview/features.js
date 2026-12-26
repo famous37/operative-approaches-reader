@@ -2,7 +2,16 @@
 // Only the preview uses these preferences. Never save a half-rendered page.
 const themeSwitch=$('darkTheme');
 let resume=read('fullPagePosition',null),positionTimer;
+// The old preview used automatic trimming. Only an explicit opt-in enables it here.
+const trimSwitch=$('trimMargins');
+let cropped=read('cropOptIn',false)===true,pageFrames=[];
+trimSwitch.checked=cropped;
+function refreshFrames(){
+  pageFrames=m.pages.map(p=>cropped&&p.crop?p.crop:{x:0,y:0,width:p.width,height:p.height});
+}
 function setupPages(){
+  refreshFrames();
+  if(resume&&Boolean(resume.cropped)!==cropped)resume=null;
   fitMode='height';
   if(resume&&Number.isFinite(resume.z)&&['height','width'].includes(resume.mode)){
     zoom=Math.max(.75,Math.min(5,resume.z));fitMode=resume.mode;
@@ -11,7 +20,7 @@ function setupPages(){
 function storePosition(){
   if(!m||paper.hidden||view.hasAttribute('aria-busy')||!view.clientWidth||!view.clientHeight||!fitted||fitted.n!==n)return;
   const w=view.clientWidth,h=view.clientHeight;
-  save('fullPagePosition',{p:n,z:zoom,mode:fitMode,w,h,left:view.scrollLeft,top:view.scrollTop,a:readAnchor(w/2,h/2)});
+  save('fullPagePosition',{p:n,cropped,z:zoom,mode:fitMode,w,h,left:view.scrollLeft,top:view.scrollTop,a:readAnchor(w/2,h/2)});
 }
 function queuePosition(){clearTimeout(positionTimer);positionTimer=setTimeout(storePosition,140)}
 function positionOnOpen(tracking){
@@ -77,3 +86,18 @@ function updateCounter(){
  };
 }
 
+
+trimSwitch.onchange=()=>{
+  if(!m||paper.hidden||view.hasAttribute('aria-busy')){trimSwitch.checked=cropped;return}
+  const old=pageFrames[n-1],anchor=readAnchor(view.clientWidth/2,view.clientHeight/2);
+  const x=old.x+anchor.fx*old.width,y=old.y+anchor.fy*old.height;
+  cropped=trimSwitch.checked;
+  save('cropOptIn',cropped);
+  refreshFrames();
+  const now=pageFrames[n-1];
+  stage.querySelectorAll('.neighbor').forEach(el=>el.remove());
+  fit();
+  if(zoom===1&&!flowing())centerPageStart();
+  else restoreAnchor({fx:(x-now.x)/now.width,fy:(y-now.y)/now.height},view.clientWidth/2,view.clientHeight/2);
+  links(n,seq);paintHits();storePosition();
+};

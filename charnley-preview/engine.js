@@ -37,6 +37,17 @@ function warm(n){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWarm();else if(active)warm(active.n)});
 
 
+function renderFrame(page,k,pixels){
+  const frame=pageFrames[k-1];
+  if(!cropped||!m.pages[k-1].crop){
+    const base=page.getViewport({scale:1});
+    const viewport=page.getViewport({scale:pixels/base.width});
+    return {viewport,w:viewport.width,h:viewport.height};
+  }
+  const scale=pixels/frame.width;
+  const viewport=page.getViewport({scale,offsetX:-frame.x*scale,offsetY:-frame.y*scale});
+  return {viewport,w:pixels,h:frame.height*scale};
+}
 async function neighbor(k,canvas,width,height){
   const index=await config(),c=index.chunks.find(x=>k>=x.first&&k<=x.last);
   if(!c||!active||!canvas.isConnected)return;
@@ -45,9 +56,8 @@ async function neighbor(k,canvas,width,height){
   const page=await doc.getPage(k-c.first+1);
   if(!canvas.isConnected)return;
   const density=Math.min(devicePixelRatio||1,2,Math.sqrt(4000000/(width*height)),4096/Math.max(width,height));
-  const base=page.getViewport({scale:1});
-  const viewport=page.getViewport({scale:width*density/base.width});
-  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  const {viewport,w,h}=renderFrame(page,k,width*density);
+  canvas.width=Math.ceil(w);canvas.height=Math.ceil(h);
   await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),canvas,viewport,background:'white'}).promise;
   canvas.dataset.rendered=String(k);
 }

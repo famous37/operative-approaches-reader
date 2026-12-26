@@ -6,14 +6,14 @@ const spread=()=>modeChoice.value==='spread'&&wide.matches;
 const stepPage=()=>spread()?2:1;
 let following=false,positions=[],nearTimer,scrollTimer;
 function geometry(w,h,pw,ph,pl,pt,pr,pb,cw,ch){
-  const second=spread()&&m.pages[n],gap=10;
+  const second=spread()&&pageFrames[n],gap=10;
   const ratio=second?second.width/second.height:0;
   let width,height,sw,sh,x,y,extra=[];
   if(flowing()){
     width=Math.round(Math.min(w,840)*zoom);
     sw=Math.max(cw,width+pl+pr);
     let top=pt;
-    positions=m.pages.map(p=>{
+    positions=pageFrames.map(p=>{
       const height=Math.round(width*p.height/p.width);
       const pos={top,height,width,left:(sw-width)/2};
       top+=height+gap;return pos;

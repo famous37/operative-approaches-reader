@@ -20,7 +20,7 @@ def patch(file,changes):
         assert a in text,(file,a)
         text=text.replace(a,b)
     (out/file).write_text(text)
-prefs='<div class="prefs"><label>Темна тема<input type="checkbox" role="switch" id="darkTheme"></label><label>Закріпити панелі<input type="checkbox" role="switch" id="pinBars"></label><label>Перегляд<select id="layoutMode"><option value="single">Одна сторінка</option><option value="scroll">Вертикально</option><option value="spread">Розворот</option></select></label></div>'
+prefs='<div class="prefs"><label>Темна тема<input type="checkbox" role="switch" id="darkTheme"></label><label>Обрізати білі поля<input type="checkbox" role="switch" id="trimMargins" autocomplete="off"></label><label>Закріпити панелі<input type="checkbox" role="switch" id="pinBars"></label><label>Перегляд<select id="layoutMode"><option value="single">Одна сторінка</option><option value="scroll">Вертикально</option><option value="spread">Розворот</option></select></label></div>'
 patch('index.html',[
  ('<span id="printed"></span><div class="count"><input id="page" type="number" min="1" value="1" inputmode="numeric" aria-label="Номер сторінки"><span id="total">/ —</span></div>', '<button class="count" id="jumpOpen" disabled aria-haspopup="dialog" title="Перейти до сторінки"><span id="printed"></span><span id="total"></span></button>'),
  ('</body>',read('jump.html')+'</body>'),
@@ -30,9 +30,12 @@ patch('index.html',[
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-03')])
+ ('charnley-722-20261226','charnley-preview-04')])
 patch('chunk-engine.js',[
  ('async function open(n){','async function open(n){stopWarm();if(active&&active.n!==n)direction=Math.sign(n-active.n);'),
+ ("const key=[n,width,height,density]","const key=[n,width,height,density,cropped]"),
+ ("const base=page.getViewport({scale:1});\n  const viewport=page.getViewport({scale:width*density/base.width});","const {viewport,w,h}=renderFrame(page,n,width*density);"),
+ ("Math.ceil(viewport.width)","Math.ceil(w)"),("Math.ceil(viewport.height)","Math.ceil(h)"),
  ('window.aoNative={attach:',read('engine.js')+'\nwindow.aoNative={neighbor,warm,attach:')])
 file='reader-native.js'
 text=(out/file).read_text()
@@ -53,13 +56,18 @@ patch(file,[
  ("matchMedia('(prefers-color-scheme: dark)').matches","true"),
  ('Слово, фраза або номер сторінки','Слово, сторінка або рис. 149'),
  ("json('manifest.json')","json('reader-index.json')"),(' m=data;', ' m=data;setupPages();'),
+ ("const p=m.pages[n-1],c=getComputedStyle(view);","const p=pageFrames[n-1],c=getComputedStyle(view);"),
+ ("for(const id of ['minus','plus','fit']){","$('trimMargins').addEventListener('change',()=>queueMicrotask(()=>rememberPosition()));\n  for(const id of ['minus','plus','fit']){"),
+ ("for(const l of data){","const orig=m.pages[p-1],frame=pageFrames[p-1];for(const l of data){"),
+ ("left:l.x*100","left:(l.x*orig.width-frame.x)/frame.width*100"),("top:l.y*100","top:(l.y*orig.height-frame.y)/frame.height*100"),
+ ("width:l.w*100","width:l.w*orig.width/frame.width*100"),("height:l.h*100","height:l.h*orig.height/frame.height*100"),
  ('centerPageStart();status.hidden=true;lastVisible=target;', 'positionOnOpen();status.hidden=true;lastVisible=target;'),
  ('duration:215','duration:110'),('if(!motion.matches&&typeof paper.animate','if(!flowing()&&!motion.matches&&typeof paper.animate'),('      links(target,t);','      links(target,t);paintHits();window.aoNative.warm(target);'),
  ('updateFitControl();\n  if(!view.', 'updateFitControl();queuePosition();\n  if(!view.'),
  ("    resetMotion();const t=++seq;", "    $('hits').replaceChildren();resetMotion();const t=++seq;")])
 patch(file,[
  ("async function links(p,t){const box=$('links');","async function links(p,t,box=$('links')){"),
- ("if(t!==seq)return;for(const l of data)","if((t!==null&&t!==seq)||!box.isConnected)return;for(const l of data)"),
+ ("if(t!==seq)return;const orig=m.pages","if((t!==null&&t!==seq)||!box.isConnected)return;const orig=m.pages"),
  ("const base=fitMode==='height'?Math.min(w,h*pw/ph):Math.min(w,pw);\n    width=Math.max(1,Math.round(base*zoom));height=Math.max(1,Math.round(width*ph/pw));\n    sw=Math.max(cw,Math.ceil(width+pl+pr));sh=Math.max(ch,Math.ceil(height+pt+pb));","({width,height,sw,sh}=geometry(w,h,pw,ph,pl,pt,pr,pb,cw,ch));"),
  ('function centerPageHorizontal(){','function centerPageHorizontal(){if(spread()&&m.pages[n]){view.scrollLeft=(view.scrollWidth-view.clientWidth)/2;return}'),
  ('  view.scrollTop=0;', '  view.scrollTop=flowing()&&positions.length?positions[n-1].top-fitted.pt:0;'),

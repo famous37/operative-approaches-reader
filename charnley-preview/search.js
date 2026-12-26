@@ -22,10 +22,10 @@ let wordIndex,selectedHit,hitTimer;
 function paintHits(){
  const layer=$('hits');layer.replaceChildren();
  if(!selectedHit||selectedHit.p!==n){selectedHit=null;return}
- const p=m.pages[n-1];
+ const p=pageFrames[n-1];
  for(const [x,y,r,b] of selectedHit.boxes){
     const tag=document.createElement('i');
-    Object.assign(tag.style,{left:x/p.width*100+'%',top:y/p.height*100+'%',width:(r-x)/p.width*100+'%',height:(b-y)/p.height*100+'%'});
+    Object.assign(tag.style,{left:(x-p.x)/p.width*100+'%',top:(y-p.y)/p.height*100+'%',width:(r-x)/p.width*100+'%',height:(b-y)/p.height*100+'%'});
     layer.append(tag);
  }
  clearTimeout(hitTimer);hitTimer=setTimeout(()=>{selectedHit=null;layer.replaceChildren()},15000);
