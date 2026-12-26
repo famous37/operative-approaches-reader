@@ -62,3 +62,16 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Check public reader and relative asset paths
+        run: |
+          set -eo pipefail
+          root='https://famous37.github.io/operative-approaches-reader/charnley/preview'
+          for i in {1..12}; do
+            if curl -fsSL "$root/?v=$GITHUB_SHA" | grep 'charnley-preview-02' >/dev/null; then
+              curl -fsSL "$root/reader-index.json?v=$GITHUB_SHA" | python -c "import json,sys; assert len(json.load(sys.stdin)['pages'])==293"
+              curl -fsSL "$root/reader-native.js?v=$GITHUB_SHA" | grep 'function positionOnOpen' >/dev/null
+              exit 0
+            fi
+            sleep 6
+          done
+          exit 1

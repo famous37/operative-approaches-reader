@@ -39,8 +39,9 @@ function updateNeighbors(items){
   for(const item of items){
     const {k,width,height,top,left}=item;
     let el=stage.querySelector('[data-k="'+k+'"]');
+    if(el&&el.dataset.trim!==String(trimSwitch.checked)){el.remove();el=null}
     if(!el){
-      el=document.createElement('div');el.dataset.k=k;el.className='neighbor';
+      el=document.createElement('div');el.dataset.trim=String(trimSwitch.checked);el.dataset.k=k;el.className='neighbor';
       el.setAttribute('aria-label',pageName(k));stage.append(el);
       const box=document.createElement('div');box.className='otherLinks';el.append(box);links(k,null,box);
     }
@@ -76,10 +77,11 @@ function followScroll(){
  if(k===n)return;
  following=true;show(k);following=false;
 }
-view.addEventListener('scroll',()=>{
+function scheduleFollow(){
  if(!flowing())return;
  clearTimeout(scrollTimer);scrollTimer=setTimeout(followScroll,85);
-},{passive:true});
+}
+view.addEventListener('scroll',scheduleFollow,{passive:true});
 function selectLayout(){
   modeChoice.querySelector('[value=spread]').disabled=!wide.matches;
   if(!m||paper.hidden)return;

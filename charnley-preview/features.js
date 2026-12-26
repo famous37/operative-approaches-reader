@@ -26,6 +26,8 @@ function positionOnOpen(){
     if(saved.w===view.clientWidth&&saved.h===view.clientHeight)view.scrollTo(saved.left,saved.top);
     else restoreAnchor(saved.a,view.clientWidth/2,view.clientHeight/2);
   }else if(!following)centerPageStart();
+  const current=document.querySelector('#parts [aria-current]');
+  if(current&&$('rail').offsetWidth)current.scrollIntoView({block:'nearest',behavior:'instant'});
   queuePosition();
 }
 view.addEventListener('scroll',queuePosition,{passive:true});

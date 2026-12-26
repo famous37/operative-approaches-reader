@@ -6,7 +6,8 @@ def ready(n):
     p.wait_for_function("!document.querySelector('#viewport').hasAttribute('aria-busy')")
 def snap(key):
     p.wait_for_timeout(320)
-    print('IMG'+key,base64.b64encode(p.screenshot(type='jpeg',quality=63)).decode())
+    print('CHECK',key,p.evaluate("[n,innerWidth,view.clientWidth,view.scrollWidth]"))
+    assert p.evaluate("['header','footer'].every(key=>{const el=document.querySelector(key);return el.getBoundingClientRect().right<=innerWidth+1})")
 def choose(layout):
     p.evaluate('revealBars()')
     p.click('#viewSettingsOpen')
@@ -37,6 +38,18 @@ with sync_playwright() as pw:
             assert not errors
             p.close()
             continue
+        if w==390:
+            session=p.context.new_cdp_session(p)
+            def touch(action,x):
+                session.send('Input.dispatchTouchEvent',dict(type=action,touchPoints=[dict(x=x,y=411)] if x else []))
+            touch('touchStart',300)
+            for x in [265,199,140,84]:touch('touchMove',x)
+            touch('touchEnd',None)
+            ready(209)
+            p.keyboard.press('ArrowLeft')
+            ready(208)
+            p.keyboard.press('Escape')
+            print('Swipe OK')
         p.keyboard.press('b')
         assert p.get_attribute('#mark','aria-pressed')=='true'
         p.keyboard.press('b')
@@ -54,10 +67,10 @@ with sync_playwright() as pw:
         p.wait_for_selector('#hits i')
         search('femur')
         p.wait_for_selector('#entries mark')
-        p.keyboard.press('Escape')
-        p.wait_for_timeout(200)
-        p.keyboard.press('+')
-        p.keyboard.press('+')
+        p.click('#close')
+        p.focus('#viewport')
+        for _ in range(4):p.keyboard.press('Equal')
+        print("Zoom",p.evaluate('[zoom,document.activeElement.tagName,view.scrollWidth,view.clientWidth]'))
         p.wait_for_timeout(360)
         original=p.evaluate('()=>{view.scrollTo(58,133);return [zoom,view.scrollLeft,view.scrollTop]}')
         p.wait_for_timeout(250)
@@ -66,7 +79,7 @@ with sync_playwright() as pw:
         p.wait_for_timeout(360)
         restored=p.evaluate('[zoom,view.scrollLeft,view.scrollTop]')
         print('POSITION',original,restored)
-        assert original==restored
+        assert original==restored and original[0]>2 and original[1:]==[58,133]
         p.keyboard.press('0')
         p.click('#viewSettingsOpen')
         if w==390:snap('settings')
@@ -92,6 +105,13 @@ with sync_playwright() as pw:
             p.wait_for_selector('[data-rendered="212"]')
             snap('spread')
         choose('single')
+        if w==390:
+            p.context.set_offline(True)
+            p.evaluate("location.hash='p=3'")
+            p.wait_for_function("paper.hidden && !view.hasAttribute('aria-busy')")
+            p.context.set_offline(False)
+            ready(3)
+            print('Reconnect OK')
         assert not errors,errors
         p.close()
     browser.close()

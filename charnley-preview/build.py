@@ -25,7 +25,7 @@ patch('index.html',[
  ('#eef1f5','#0d1923'),('<body>','<body class="dark">'),('<title>','<title>Чарнлі · Тест · '),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-01')])
+ ('charnley-722-20261226','charnley-preview-02')])
 patch('chunk-engine.js',[
  ('async function open(n){','async function open(n){stopWarm();if(active&&active.n!==n)direction=Math.sign(n-active.n);'),
  ('const key=[n,width,height,density]', 'const geom=m.pages[n-1];const key=[n,width,height,density,geom.x,geom.y,geom.width,geom.height]'),
@@ -68,8 +68,8 @@ patch(file,[
  ("F вмикає режим читання, / відкриває пошук.","F вмикає режим читання, Esc повертає панелі. Пробіл показує або приховує панелі, Ctrl + F відкриває пошук, B додає або знімає закладку."),
  ("$('search').value='';list()", "$('search').value='';list();recentQueries()"),
  ("$('search').oninput=()=>{", "$('search').oninput=()=>{recentQueries();"),
- ("$('page').value=n;", "$('page').value=n;"),
- ("if(!m||paper.hidden)return;\n  const p=m.pages", "if(!m||paper.hidden)return;\n  const p=m.pages")])
+ ("paper.style.setProperty('--ao-display-filter'","stage.style.setProperty('--ao-display-filter'"),
+ ("view.removeAttribute('aria-busy')","view.removeAttribute('aria-busy');if(!paper.hidden){window.aoNative.schedule(n);if(flowing())scheduleFollow()}")])
 patch('index.html',[('</form>', '</form><div id="recent" hidden></div>')])
 patch('chunk-engine.js',[
  ("return r.json()});","return r.json()}).catch(e=>{configPromise=null;throw e});"),

@@ -30,7 +30,7 @@ body.dark #viewport{background:none}
  #book header button,#book footer .toolbar button{min-width:44px;min-height:44px}
  #book footer{padding-block:9px 6px}
 }
-@media(max-width:360px){#book header .heading{margin-inline:3px}#book .toolbar .count{min-width:64px}#book .toolbar #page{width:40px}}
+@media(max-width:360px){#book header h1{-webkit-line-clamp:3}#book .toolbar #returnPage:not([hidden]){min-width:34px;width:34px}#book header .heading{margin-inline:3px}#book .toolbar .count{min-width:64px}#book .toolbar #page{width:40px}}
 @media(max-height:480px){#book header,#book footer{padding-block:2px;min-height:46px}}
 .prefs{margin:8px 0 14px;background:var(--control-bg);padding:0 14px;border-radius:15px}
 .prefs label{font-size:14px;display:flex;align-items:center;justify-content:space-between;min-height:51px;font-weight:550;color:var(--ink)}
@@ -55,3 +55,7 @@ body.dark #viewport{background:none}
 .otherLinks a:hover,.otherLinks a:focus-visible{outline:2px solid var(--accent)}
 .neighbor button{width:auto;background:var(--surface);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 @media(prefers-reduced-motion:reduce){#book button,dialog button{transition:none}}
+
+#book #rail{scroll-padding-block:calc(var(--head) + 24px) 18px}
+#book #parts button[aria-current]{border-radius:9px}
+@media (max-width:360px){#book footer .toolbar:has(#returnPage:not([hidden])) button{min-width:37px;width:37px}}

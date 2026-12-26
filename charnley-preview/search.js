@@ -1,7 +1,7 @@
 
 const concepts=[
  'коллес колес colles','сміт smith','бартон barton','беннет bennett','монтедж montegg','ґалеац галеац galeazz','потт pott','лісфранк lisfranc','шопар chopart','чарнл charnley','скарп scarp','дюпюїтрен dupuytren',
- 'перелом fracture fractur злам','діафіз diaphys shaft','стегн стегон femur femor thigh',
+ 'перелом fracture fractur злам','діафіз діяфіз diaphys shaft','стегн стегон femur femor thigh',
  'великогомілк tibia','малогомілк fibul','надколін patell','плечов humer','ключиц clavicl clavicul',
  'променев radius radial radii','ліктьов uln','лікт elbow','зап’яст wrist carp','п’ятков calcane',
  'вивих dislocat luxatio','вправл репозиц reduction reposition','витяг тракці traction',
@@ -53,12 +53,12 @@ async function search(){
     const i=m.pages.findIndex(x=>String(x.label)===label);
     if(i>=0){entry('Друкована сторінка '+label,i+1);note.textContent='Аркуш '+(i+1)+' із '+m.pages.length;return}
  }
- saveQuery(q);const number=q.match(/^(?:рис(?:унок)?|мал(?:юнок)?|fig(?:ure)?|табл(?:иця)?|table|tab)\.?\s*№?\s*(\d+)$/u)?.[1];
+ if(q.length>1&&!label)saveQuery(q);const number=q.match(/^(?:рис(?:унок)?|мал(?:юнок)?|fig(?:ure)?|табл(?:иця)?|table|tab)\.?\s*№?\s*(\d+)$/u)?.[1];
  let count=0;
  if(number){
     m.pages.forEach((p,i)=>{
       for(const [title,box] of p.caps)if(title.match(/\d+/)?.[0]===number&&/^[тt]/iu.test(title)===/^[тt]/iu.test(q)){
-        hitEntry(i+1,(/^[тt]/iu.test(q)?'Табл. ':'Рис. ')+number+' · '+sectionName(i+1),[box]);count++;
+        hitEntry(i+1,(/^[тt]/iu.test(q)?'Табл. ':'Рис. ')+number+' · '+sectionName(i+1),[box]);count++;break;
       }
     });
     if(count){note.textContent='Знайдено — '+count;return}
