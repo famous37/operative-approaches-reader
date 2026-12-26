@@ -1,30 +1,30 @@
 {
  "books": {
   "soft-tissue": {
-   "source_sha256": "5b5a80f8900aefe84fa383f7af6677f2e9a40c48ade94637f7ce27a08de66f6f",
+   "source_sha256": "1d108cf44e6f4059d407dc05f6beb9a41f783b39c45987299b5c66d91a6ac464",
    "pages": 337,
    "bookmarks": 344,
    "internal": 599,
    "external": 3,
    "chunks": 11,
-   "parts": 79,
-   "bytes": 55082848,
-   "pack_sha256": "8ea97c7042426ae0fc848942bc7f3635739ae42efc8812393157129a48b0898c",
+   "parts": 82,
+   "bytes": 57193202,
+   "pack_sha256": "3c85599c4b56fbc2390ea15b43d3f950adfe251d8ba1f655ddd89ce67a95fe74",
    "files": [
     {
      "path": "ao/chunk-engine.js",
      "bytes": 6305,
-     "sha256": "6cb584d0423161116c248ae5433dfccb7f4e7173c9f7fee0ac4b062e1633b510"
+     "sha256": "960aa8e2fe3866208f1ec14ce421f5ce85ddc8f0f6dcec020723164905e6a493"
     },
     {
      "path": "ao/chunks.json",
      "bytes": 1867,
-     "sha256": "160c7054b5de0ec9834c2790a4b56b7d082f55d0d9fdcfe6ab724c6ebd3e5aa5"
+     "sha256": "88877f787a706b9c28e160cdf7b992838d54ca364cb70fc121f2c08861452b7a"
     },
     {
      "path": "ao/index.html",
      "bytes": 9489,
-     "sha256": "b67c5c91283340a07a9dcfc675393bc93e0fd6bef8a4aad6ae733b7b6762f345"
+     "sha256": "53a73bae8a6e76cd3905b48fff1815aad50c8e416e6d2ee9b9c8b9ddf233cde0"
     },
     {
      "path": "ao/links/00003.json",
@@ -714,7 +714,7 @@
     {
      "path": "ao/manifest.json",
      "bytes": 74135,
-     "sha256": "b02847c86a3876784ce5723992e2b0d8130fe6c4adcf96c37ffcdf72af8d6dd1"
+     "sha256": "dc745b103ddd9759fca5e4c33ad3a8ff0daaa18d03ba2b7158f38f9a559ab42a"
     },
     {
      "path": "ao/reader-native.js",
@@ -728,8 +728,8 @@
     },
     {
      "path": "chunks/00001.pdf",
-     "bytes": 3715432,
-     "sha256": "9ee7e33bffbf0aae610032c7580e2446e30af9f503e1d81d6aedbe84c61938c7"
+     "bytes": 5855781,
+     "sha256": "1b48054c62e947301cae498531089f43741c646f9e4f34fc8835f99498ba37cd"
     },
     {
      "path": "chunks/00033.pdf",
@@ -789,7 +789,7 @@
     {
      "path": "ready.json",
      "bytes": 1710,
-     "sha256": "8feefea53106dbff399e8a135a1b0376c0f1db7eeb4fb7d775a17e26ea241e4f"
+     "sha256": "47c3a588289288e9fd50c3f3bc218d06154d830f1d08f42834df82a2ad6d5e14"
     },
     {
      "path": "robots.txt",

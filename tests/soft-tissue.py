@@ -3,7 +3,7 @@
 import sys,json,os,argparse,urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-HASH='5b5a80f8900aefe84fa383f7af6677f2e9a40c48ade94637f7ce27a08de66f6f'
+HASH='1d108cf44e6f4059d407dc05f6beb9a41f783b39c45987299b5c66d91a6ac464'
 parser=argparse.ArgumentParser()
 parser.add_argument('rootURL');parser.add_argument('--output',default='soft-tissue-ui-results.json');args=parser.parse_args()
 def url_for(url):
@@ -15,7 +15,7 @@ def url_for(url):
 URL=url_for(args.rootURL)
 compare_js="""async n=>{
  const url=new URL('.',location.href), index=await (await fetch(new URL('chunks.json',url),{cache:'no-cache'})).json();
- if(index.source_sha256!=='5b5a80f8900aefe84fa383f7af6677f2e9a40c48ade94637f7ce27a08de66f6f')throw Error('Wrong source');
+ if(index.source_sha256!=='1d108cf44e6f4059d407dc05f6beb9a41f783b39c45987299b5c66d91a6ac464')throw Error('Wrong source');
  const c=index.chunks.find(x=>n>=x.first&&n<=x.last);
  if(!c)throw Error('Missing chunk');
  const root=new URL('../../_pdfjs/',url),api=await import(new URL('build/pdf.mjs',root).href);
@@ -33,6 +33,12 @@ compare_js="""async n=>{
   entry=window.__qaChunk={href,doc};
  }
  const page=await entry.doc.getPage(n-c.first+1), surf=document.getElementById('pageSurface'),scale=Number(surf.dataset.pdfScale);
+ let nativeCover=null;
+ if(n===1){const o=await page.getOperatorList();const found=o.fnArray.some((fn,i)=>fn===api.OPS.paintImageXObject&&o.argsArray[i]?.[1]===2383&&o.argsArray[i]?.[2]===2175);
+  if(!found)throw Error('Original 2383x2175 photograph not found in native PDF page operator list');
+  if(surf.width<2383)throw Error('Original photograph not rendered at native width on maximum zoom: '+surf.width);
+  nativeCover={width:2383,height:2175,source_dct_sha256:'3a7b0f5a8451c25254c99887cc25c713636886649dc013c391a6cfb50933b645',max_zoom:true};
+ }
  if(surf.dataset.pdfPage!==String(n)||scale<3)throw Error('Reader not settled at native >=3x zoom: '+n+'/'+scale);
  const vp=page.getViewport({scale}),tmp=document.createElement('canvas');
  tmp.width=Math.ceil(vp.width);tmp.height=Math.ceil(vp.height);
@@ -40,7 +46,7 @@ compare_js="""async n=>{
  const ctx=tmp.getContext('2d',{alpha:false});await page.render({canvasContext:ctx,canvas:tmp,viewport:vp,background:'rgb(255,255,255)'}).promise;
  const a=surf.getContext('2d',{alpha:false}).getImageData(0,0,surf.width,surf.height).data,b=ctx.getImageData(0,0,tmp.width,tmp.height).data;
  let changed=0,max=0,above12=0;for(let q=0;q<a.length;q+=4){const d=Math.max(Math.abs(a[q]-b[q]),Math.abs(a[q+1]-b[q+1]),Math.abs(a[q+2]-b[q+2]));if(d)changed++;if(d>12)above12++;max=Math.max(max,d)}
- const out={page:n,scale,width:surf.width,height:surf.height,dpr:devicePixelRatio,css_width:surf.clientWidth,reader_sha256:await hash(a),block_sha256:await hash(b),changed_pixels:changed,changed_above_12:above12,max_difference:max,source_chunk:c.url};
+ const out={page:n,scale,width:surf.width,height:surf.height,dpr:devicePixelRatio,css_width:surf.clientWidth,reader_sha256:await hash(a),block_sha256:await hash(b),changed_pixels:changed,changed_above_12:above12,max_difference:max,source_chunk:c.url,native_cover:nativeCover};
  tmp.width=0;tmp.height=0;return out;
 }"""
 manifest_js="""async()=>{
@@ -82,6 +88,19 @@ def zoom3(p,mobile):
  if settings:act(p,'#viewSettingsClose',mobile)
  p.wait_for_timeout(450)
  assert float(p.locator('#pageSurface').get_attribute('data-pdf-scale'))>=3
+def max_zoom(p,mobile):
+ bars(p)
+ settings=not p.locator('#plus').is_visible()
+ if settings:act(p,'#viewSettingsOpen',mobile)
+ for i in range(15):
+  level=int(p.locator('#zoomValue').text_content().replace('%',''))
+  if level>=500:break
+  act(p,'#plus',mobile);p.wait_for_timeout(330)
+ else:raise AssertionError('could not reach maximum zoom')
+ if settings:act(p,'#viewSettingsClose',mobile)
+ p.wait_for_timeout(1200)
+ assert int(p.locator('#zoomValue').text_content().replace('%',''))>=500
+ assert p.locator('#pageSurface').evaluate('c=>c.width')>=2383
 def goto_page(p,n):
  bars(p);inp=p.locator('#page');inp.fill(str(n));inp.press('Enter');wait_page(p,n)
 def fit(p,mobile):
@@ -115,7 +134,10 @@ def main():
    page=ctx.new_page();page.set_default_timeout(60000);errs=[];fail=[];page.on('pageerror',lambda e:errs.append(str(e)));page.on('requestfailed',lambda r:fail.append([r.url,r.failure]))
    page.goto(URL+'?page=218',wait_until='domcontentloaded');wait_page(page,218)
    if name=='desktop':result['manifest']=page.evaluate(manifest_js)
-   checks=[compare(page,218,mob)]
+   goto_page(page,1);max_zoom(page,mob);cover=page.evaluate(compare_js,1)
+   assert cover['changed_pixels']==0 and cover['reader_sha256']==cover['block_sha256'] and cover['native_cover']['width']==2383
+   checks=[cover]
+   goto_page(page,218);checks.append(compare(page,218,mob))
    link=page.locator('#links a[href="#p=337"]');assert link.count()==1
    link.scroll_into_view_if_needed();(link.tap() if mob else link.click())
    wait_page(page,337);checks.append(compare(page,337,mob))
