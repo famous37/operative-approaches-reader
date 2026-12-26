@@ -1,0 +1,190 @@
+name: Publish Color Atlas of Clinical Orthopaedics browser edition
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-clinical-atlas-reader.yml']
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: operative-reader-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 93f11fcd0093170a537bb69efb916a05b211fcd3
+          path: baseline-src
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 813c8d75edcb20bc27b780c32d6e6605b7fe7d30
+          path: infection-src
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1e53665fd71dedfea322fa99078a3ac4f5c22ee6
+          path: diabetic-src
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 280335cb8317e90ee8d71ebcaeee8e5701a87be5
+          path: atlas-src
+          persist-credentials: false
+      - name: Restore all three previously deployed readers byte-identically
+        run: |
+          set -euo pipefail
+          python baseline-src/reader/refresh.py dist
+          test ! -e dist/infection
+          for f in index.html style.css reader.js ui.js chunk-engine.js; do
+            curl -fsSL --retry 4 "https://famous37.github.io/operative-approaches-reader/$f?v=1.1.1" -o "/tmp/live-$f"
+            cmp "dist/$f" "/tmp/live-$f"
+          done
+          cat infection-src/packs/infection/part-*.bin > infection-reader.zip
+          echo '0a35b78812ae207c1b8bbd8dca6795c72b3a620bdad3c36ab2e5ce171b19c2a3  infection-reader.zip' | sha256sum --check
+          python - <<'PY'
+          from pathlib import Path,PurePosixPath
+          import hashlib,json,zipfile,re
+          with zipfile.ZipFile('infection-reader.zip') as z:
+              assert z.testzip() is None
+              assert all(n.startswith('infection/') and '..' not in PurePosixPath(n).parts for n in z.namelist())
+              z.extractall('dist')
+          p=Path('dist/infection')
+          idx=json.loads((p/'assets-index.json').read_text())
+          assert (idx['source_sha256'],idx['pages'],idx['bookmarks'],idx['links'])==('a176b629fd53f069971027330bc0ea49f77b4cbd2ef450f532e1fe731fbc050b',500,59,4321)
+          for f in idx['files']:
+              q=p/f['path'];assert q.stat().st_size==f['bytes'] and hashlib.file_digest(q.open('rb'),'sha256').hexdigest()==f['sha256'],q
+          assert 'власний код' in json.loads((p/'text/00001.json').read_text())['texts'][2]
+          print('Prior infection payload restored:',len(idx['files']),'verified assets')
+          PY
+          curl -fsSL --retry 4 "https://famous37.github.io/operative-approaches-reader/infection/assets-index.json?v=20261226" -o /tmp/live-infection-index
+          cmp dist/infection/assets-index.json /tmp/live-infection-index
+          cat diabetic-src/packs/diabetic-foot/part-*.bin > diabetic-foot-reader.zip
+          echo '66e2dbc3ec7b3d5ca8b9b8d73c0665662de0ad1678b327b6ac64254489b3fd43  diabetic-foot-reader.zip' | sha256sum --check
+          python - <<'PY'
+          from pathlib import Path,PurePosixPath
+          import hashlib,json,zipfile
+          with zipfile.ZipFile('diabetic-foot-reader.zip') as z:
+              assert z.testzip() is None
+              assert all(n.startswith('diabetic-foot/') and '..' not in PurePosixPath(n).parts for n in z.namelist())
+              z.extractall('dist')
+          p=Path('dist/diabetic-foot')
+          idx=json.loads((p/'assets-index.json').read_text())
+          assert (idx['source_sha256'],idx['pages'],idx['bookmarks'],idx['links'])==('65a586d1d162c52d3e21d5cbd7ad2c41f3eaf21f1cc67dcda7cbea36810bdf5d',176,204,791)
+          for f in idx['files']:
+              q=p/f['path'];assert q.stat().st_size==f['bytes'] and hashlib.file_digest(q.open('rb'),'sha256').hexdigest()==f['sha256'],q
+          print('Prior diabetic foot payload restored:',len(idx['files']),'verified assets')
+          PY
+          curl -fsSL --retry 4 "https://famous37.github.io/operative-approaches-reader/diabetic-foot/assets-index.json?v=20261226" -o /tmp/live-diabetic-index
+          cmp dist/diabetic-foot/assets-index.json /tmp/live-diabetic-index
+          (cd dist; find . -type f -print0 | sort -z | xargs -0 sha256sum) > /tmp/baseline.sha256
+          echo "Existing readers bytes: $(du -sb dist | cut -f1)"
+      - name: Add verified 481-page diabetic foot reader only
+        run: |
+          set -euo pipefail
+          test ! -e dist/clinical-atlas
+          cat atlas-src/packs/clinical-atlas/part-*.bin > clinical-atlas-reader.zip
+          echo '84e68bbffd83c99c3a9338794302fa6e0d1a6ce0b9ab8e4993a56351244e8522  clinical-atlas-reader.zip' | sha256sum --check
+          python - <<'PY'
+          from pathlib import Path,PurePosixPath
+          import hashlib,json,zipfile,re
+          with zipfile.ZipFile('clinical-atlas-reader.zip') as z:
+              assert z.testzip() is None
+              assert all(n.startswith('clinical-atlas/') and '..' not in PurePosixPath(n).parts for n in z.namelist())
+              z.extractall('dist')
+          p=Path('dist/clinical-atlas')
+          idx=json.loads((p/'assets-index.json').read_text())
+          assert (idx['source_sha256'],idx['pages'],idx['bookmarks'],idx['links'],idx['internal_links'],idx['external_links'])==('fb15f94a44ce2022f62d60be484c5b78a966e880d38c75fbad5ec30452fe6bdc',481,348,1249,1244,5)
+          for f in idx['files']:
+              q=p/f['path'];assert q.stat().st_size==f['bytes'] and hashlib.file_digest(q.open('rb'),'sha256').hexdigest()==f['sha256'],q
+          m=json.loads((p/'ao/manifest.json').read_text())
+          c=json.loads((p/'ao/chunks.json').read_text())
+          assert len(m['pages'])==c['pages']==481 and len(m['toc'])==348 and sum(x['links'] for x in m['pages'])==1249
+          assert len(c['chunks'])==16
+          assert [n for x in c['chunks'] for n in range(x['first'],x['last']+1)]==list(range(1,482))
+          assert m['pages'][4]['label']=='Копірайт'
+          count=0
+          for i,v in enumerate(m['pages'],1):
+              if not v['links']:continue
+              ls=json.loads((p/'ao/links'/f'{i:05}.json').read_text())
+              assert len(ls)==v['links']
+              for link in ls:
+                  assert 'url' in link or 1<=link['page']<=481
+              count+=len(ls)
+          assert count==1249
+          assert Path('dist/_pdfjs/build/pdf.mjs').is_file() and Path('dist/_pdfjs/web/cmaps').is_dir()
+          print('Verified new reader assets:',len(idx['files']))
+          PY
+          (cd dist; sha256sum --check --quiet /tmp/baseline.sha256)
+          echo "Unchanged previously deployed assets: $(wc -l </tmp/baseline.sha256)"
+          size=$(du -sb dist | cut -f1)
+          echo "Final Pages bytes: $size"
+          test "$size" -lt 998000000
+      - name: Exercise existing and new readers locally on mobile and desktop
+        run: |
+          set -euo pipefail
+          pip install playwright -q
+          playwright install --with-deps chromium >/dev/null
+          python -m http.server 8124 --directory dist >/tmp/http.log 2>&1 &
+          python baseline-src/reader/test_touch.py http://127.0.0.1:8124
+          sed 's/p.touchscreen.tap(175,400)/p.wait_for_timeout(350);p.touchscreen.tap(175,400)/' infection-src/packs/infection/test-reader.py >/tmp/test-infection.py
+          python /tmp/test-infection.py http://127.0.0.1:8124
+          python diabetic-src/packs/diabetic-foot/test-reader.py http://127.0.0.1:8124
+          python atlas-src/packs/clinical-atlas/test-reader.py http://127.0.0.1:8124
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 280335cb8317e90ee8d71ebcaeee8e5701a87be5
+          path: atlas-src
+          persist-credentials: false
+      - name: Verify live isolated reader and all three preserved readers
+        run: |
+          set -euo pipefail
+          pip install playwright -q
+          playwright install --with-deps chromium >/dev/null
+          python - <<'PY'
+          import time,json,hashlib,urllib.request
+          root='https://famous37.github.io/operative-approaches-reader/'
+          for i in range(30):
+              try:
+                  m=json.load(urllib.request.urlopen(root+'clinical-atlas/ao/manifest.json?v='+str(time.time()),timeout=25))
+                  assert m['source_sha256']=='fb15f94a44ce2022f62d60be484c5b78a966e880d38c75fbad5ec30452fe6bdc'
+                  assert len(m['pages'])==481 and len(m['toc'])==348
+                  inf=json.load(urllib.request.urlopen(root+'infection/ao/manifest.json?v='+str(time.time()),timeout=30))
+                  assert inf['source_sha256']=='a176b629fd53f069971027330bc0ea49f77b4cbd2ef450f532e1fe731fbc050b' and len(inf['pages'])==500
+                  dia=json.load(urllib.request.urlopen(root+'diabetic-foot/ao/manifest.json?v='+str(time.time()),timeout=30))
+                  assert dia['source_sha256']=='65a586d1d162c52d3e21d5cbd7ad2c41f3eaf21f1cc67dcda7cbea36810bdf5d' and len(dia['pages'])==176
+                  for path,sha in [('diabetic-foot/assets-index.json','b45207ef9ac5d8c2c29c84c867c409436e819a1334a6fc32c1398d0213f4d648'),('manifest.json','7e6b1d42c7e4ad0e7b0a81cf411a0ba34454287ee0ec9c4ebb2cc3aa2099ef9c'),('search.json','415dfaed7d6e222a2df014931e6b2b6ce09576f8da15743ee3bedd7e5e52e0b6'),('chunks.json','591e328e569d317e64e6df8d2a91d2f87e3dcb5bd51a08fb4b7eb35775adc4a1')]:
+                      data=urllib.request.urlopen(root+path+'?v='+str(time.time()),timeout=30).read()
+                      assert hashlib.sha256(data).hexdigest()==sha
+                  print('LIVE NEW READER MATCH, ALL THREE PRIOR READERS INTACT',flush=True)
+                  break
+              except Exception:
+                  if i==29:raise
+                  time.sleep(5)
+          PY
+          python atlas-src/reader/test_touch.py https://famous37.github.io/operative-approaches-reader
+          python atlas-src/packs/clinical-atlas/test-reader.py https://famous37.github.io/operative-approaches-reader
