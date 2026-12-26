@@ -29,7 +29,10 @@ def search(q):
     p.keyboard.press('Control+f')
     p.fill('#search',q)
     p.press('#search','Enter')
-    p.wait_for_selector('.entry-row button')
+    try:p.wait_for_selector('.entry-row button')
+    except Exception:
+        print("Search state",p.evaluate("[panel.open,tab,searchSeq,$('note').textContent,$('search').value,document.activeElement.id]"))
+        raise
     print(q,p.inner_text('#note'))
 with sync_playwright() as pw:
     browser=pw.chromium.launch()
