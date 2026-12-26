@@ -1,0 +1,42 @@
+name: Charnley isolated preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/charnley-preview.yml','charnley-preview/**']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 79b0c887d4f891ab6fc31de852bb91a8b1e1b03c
+          path: pack
+          sparse-checkout: packs/charnley
+          persist-credentials: false
+      - name: Verify the source of the test edition
+        run: |
+          cat pack/packs/charnley/part-*.bin > book.zip
+          echo 'c89b5c551b3302f0ee29ead6b5be5c9cf49361f2868cbd8576cae1ea46dbe3d5  book.zip' | sha256sum -c -
+          mkdir -p dist
+          unzip -q book.zip -d dist
+      - name: Inspect published reader interface and resource formats
+        run: |
+          cd dist/charnley
+          du -ah --max-depth=1
+          ls -l ao | head -40
+          python - <<'PY'
+          import json,pathlib,base64,gzip
+          for p in pathlib.Path('ao').iterdir():
+              if p.suffix in ('.html','.js','.css') and p.stat().st_size<180000:
+                  print('UIFILE',p.name,base64.b64encode(gzip.compress(p.read_bytes())).decode())
+          m=json.load(open('ao/manifest.json'))
+          print('Page keys',m.keys(),str(m['pages'][207])[:600])
+          for sub in pathlib.Path('.').iterdir():
+              if sub.is_dir():
+                  print(sub,[p.name for p in sorted(sub.iterdir())[:5]])
+          for p in [pathlib.Path('text/00208.json'),pathlib.Path('ao/search.json')]:
+              if p.exists():
+                  data=json.load(p.open()); print(str(type(data)),str(data.keys())[:250] if isinstance(data,dict) else len(data),str(data)[:220])
+          PY
