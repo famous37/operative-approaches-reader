@@ -1,0 +1,12 @@
+<dialog id="jump" aria-labelledby="jumpTitle">
+ <div class="dialogtop"><strong id="jumpTitle">Перейти до сторінки</strong><button id="jumpClose" aria-label="Закрити"><svg><use href="#i-close"/></svg></button></div>
+ <form id="jumpForm" novalidate>
+  <div class="jumpTypes" role="group" aria-label="Нумерація">
+   <button type="button" id="printMode" aria-pressed="true">У книзі</button>
+   <button type="button" id="leafMode" aria-pressed="false">Аркуш</button>
+  </div>
+  <label for="page" id="jumpLabel">Друкована сторінка</label>
+  <div class="jumpRow"><input id="page" type="text" maxlength="10" inputmode="numeric" autocomplete="off" enterkeyhint="go" aria-describedby="jumpNote"><button type="submit">Перейти</button></div>
+  <div role="status" id="jumpNote"></div>
+ </form>
+</dialog>

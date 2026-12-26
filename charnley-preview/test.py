@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright
-import base64,os
+import base64,hashlib
 url='http://127.0.0.1:8124/charnley/preview/'
 def ready(n):
     p.wait_for_selector(f'#paper.surface-ready #pageSurface[data-pdf-page="{n}"]')
@@ -29,11 +29,47 @@ with sync_playwright() as pw:
         p.on('pageerror',lambda e:(print('ERROR',e.stack[:600]),errors.append(str(e))))
         p.on('console',lambda e:print(e.type,e.text[:300]) if e.type=='error' else None)
         p.set_default_timeout(10000)
+        p.add_init_script('''localStorage.setItem("charnley-preview:v1:trim","true");
+          localStorage.setItem("charnley-preview:v1:position", JSON.stringify({p:208,z:3,mode:'width',a:{fx:.3,fy:.7}}));
+          localStorage.setItem("charnley-preview-display-v1",JSON.stringify({contrast:135,warmth:20}));''')
         p.goto(url+'#p=208')
         ready(208)
         assert p.evaluate("document.body.classList.contains('dark')")
         assert p.evaluate('view.scrollWidth<=view.clientWidth+2')
         snap(str(w))
+        assert p.evaluate('''async()=>{const orig=await (await fetch('manifest.json')).json();
+          return zoom===1 && m.pages.length===293 && m.pages.every((g,i)=>!('box' in g)&&g.width===orig.pages[i].width&&g.height===orig.pages[i].height)
+          && getComputedStyle($('pageSurface')).filter==='none' && !$('trimMargins')
+          && paper.getBoundingClientRect().top>=document.querySelector('header').getBoundingClientRect().bottom-1
+          && paper.getBoundingClientRect().bottom<=document.querySelector('footer').getBoundingClientRect().top+1}''')
+        print('Original dimensions verified',w)
+        if w==390:
+            ref=browser.new_page(viewport=dict(width=w,height=h),has_touch=True,is_mobile=True,device_scale_factor=1)
+            ref.goto(url.replace('/preview/', '/ao/')+'#p=208')
+            ref.wait_for_selector('#pageSurface[data-pdf-page="208"]')
+            def pixels(tab):
+                return hashlib.sha256(tab.evaluate("document.querySelector('#pageSurface').toDataURL()").encode()).hexdigest()
+            print('Compare original',pixels(ref),pixels(p))
+            assert pixels(ref)==pixels(p)
+            ref.close()
+        if w==390 or w==320:
+            print('BAR'+str(w),base64.b64encode(p.screenshot(type='jpeg',quality=82,clip=dict(x=0,y=h-84,width=w,height=84))).decode())
+        p.click('#jumpOpen')
+        assert p.input_value('#page')=='192'
+        p.fill('#page','999')
+        p.press('#page','Enter')
+        assert p.get_attribute('#page','aria-invalid')=='true'
+        p.fill('#page','193')
+        p.press('#page','Enter')
+        ready(209)
+        p.click('#jumpOpen')
+        p.click('#leafMode')
+        p.fill('#page','208')
+        p.press('#page','Enter')
+        ready(208)
+        print('Jump by both numbers OK',w)
+        p.focus('#viewport')
+        if w==320:print('BACK',base64.b64encode(p.screenshot(type='jpeg',quality=82,clip=dict(x=0,y=h-84,width=w,height=84))).decode())
         if w==320:
             assert not errors
             p.close()
@@ -85,14 +121,15 @@ with sync_playwright() as pw:
         if w==390:snap('settings')
         p.click('#darkTheme')
         assert not p.evaluate("document.body.classList.contains('dark')")
-        assert p.evaluate("m.pages[207].width<m.pages[207].ow")
-        p.click('#trimMargins')
-        assert p.evaluate("m.pages[207].width===m.pages[207].ow")
+        p.click('#pinBars')
+        assert not p.evaluate("$('filters').open")
         p.click('#viewSettingsClose')
         p.reload()
         ready(208)
         assert not p.evaluate("document.body.classList.contains('dark')")
-        assert p.evaluate("m.pages[207].width===m.pages[207].ow")
+        assert p.is_checked('#pinBars')
+        p.evaluate("hideBars()")
+        assert not p.evaluate("document.body.classList.contains('quiet')")
         choose('scroll')
         p.wait_for_selector('[data-rendered="209"]')
         p.evaluate('view.scrollTop=positions[208].top-48')

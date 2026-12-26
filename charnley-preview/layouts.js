@@ -39,9 +39,8 @@ function updateNeighbors(items){
   for(const item of items){
     const {k,width,height,top,left}=item;
     let el=stage.querySelector('[data-k="'+k+'"]');
-    if(el&&el.dataset.trim!==String(trimSwitch.checked)){el.remove();el=null}
     if(!el){
-      el=document.createElement('div');el.dataset.trim=String(trimSwitch.checked);el.dataset.k=k;el.className='neighbor';
+      el=document.createElement('div');el.dataset.k=k;el.className='neighbor';
       el.setAttribute('aria-label',pageName(k));stage.append(el);
       const box=document.createElement('div');box.className='otherLinks';el.append(box);links(k,null,box);
     }
@@ -51,7 +50,7 @@ function updateNeighbors(items){
   nearTimer=setTimeout(async()=>{
     for(const {k,width,height} of items){
       const el=stage.querySelector('[data-k="'+k+'"]');if(!el)continue;
-      const key=[width,height,trimSwitch.checked].join('-');
+      const key=[width,height].join('-');
       if(el.dataset.render===key)continue;
       el.dataset.render=key;
       const canvas=document.createElement('canvas');el.prepend(canvas);

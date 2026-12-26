@@ -1,15 +1,9 @@
 
 // Only the preview uses these preferences. Never save a half-rendered page.
-const trimSwitch=$('trimMargins'),themeSwitch=$('darkTheme');
-let resume=read('position',null),positionTimer;
-trimSwitch.checked=read('trim',true);
-function pageGeometry(p){
-  p.ow??=p.width;p.oh??=p.height;
-  const [x,y,right,bottom]=trimSwitch.checked?p.box:[0,0,p.ow,p.oh];
-  Object.assign(p,{x,y,width:right-x,height:bottom-y});
-}
+const themeSwitch=$('darkTheme');
+let resume=read('fullPagePosition',null),positionTimer;
 function setupPages(){
-  m.pages.forEach(pageGeometry);
+  fitMode='height';
   if(resume&&Number.isFinite(resume.z)&&['height','width'].includes(resume.mode)){
     zoom=Math.max(.75,Math.min(5,resume.z));fitMode=resume.mode;
   }
@@ -17,15 +11,15 @@ function setupPages(){
 function storePosition(){
   if(!m||paper.hidden||view.hasAttribute('aria-busy')||!view.clientWidth||!view.clientHeight||!fitted||fitted.n!==n)return;
   const w=view.clientWidth,h=view.clientHeight;
-  save('position',{p:n,z:zoom,mode:fitMode,w,h,left:view.scrollLeft,top:view.scrollTop,a:readAnchor(w/2,h/2)});
+  save('fullPagePosition',{p:n,z:zoom,mode:fitMode,w,h,left:view.scrollLeft,top:view.scrollTop,a:readAnchor(w/2,h/2)});
 }
 function queuePosition(){clearTimeout(positionTimer);positionTimer=setTimeout(storePosition,140)}
-function positionOnOpen(){
+function positionOnOpen(tracking){
   const saved=resume;resume=null;
   if(saved?.p===n&&saved.a&&Number.isFinite(saved.a.fx)&&Number.isFinite(saved.a.fy)){
     if(saved.w===view.clientWidth&&saved.h===view.clientHeight)view.scrollTo(saved.left,saved.top);
     else restoreAnchor(saved.a,view.clientWidth/2,view.clientHeight/2);
-  }else if(!following)centerPageStart();
+  }else if(!tracking)centerPageStart();
   const current=document.querySelector('#parts [aria-current]');
   if(current&&$('rail').offsetWidth)current.scrollIntoView({block:'nearest',behavior:'instant'});
   queuePosition();
@@ -33,16 +27,53 @@ function positionOnOpen(){
 view.addEventListener('scroll',queuePosition,{passive:true});
 window.addEventListener('pagehide',storePosition);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)storePosition()});
-trimSwitch.onchange=()=>{
-  if(!m||paper.hidden||view.hasAttribute('aria-busy')){trimSwitch.checked=!trimSwitch.checked;return}
-  save('trim',trimSwitch.checked);
-  const p=m.pages[n-1],a=readAnchor(view.clientWidth/2,view.clientHeight/2);
-  const x=p.x+a.fx*p.width,y=p.y+a.fy*p.height;
-  m.pages.forEach(pageGeometry);
-  fit();restoreAnchor({fx:(x-p.x)/p.width,fy:(y-p.y)/p.height},view.clientWidth/2,view.clientHeight/2);
-  links(n,seq);paintHits();queuePosition();
-};
 const syncTheme=()=>{themeSwitch.checked=document.body.classList.contains('dark')};
 syncTheme();$('theme').addEventListener('click',syncTheme);
 themeSwitch.onchange=()=>$('theme').click();
+
+
+$('pinBars').checked=read('pinBars',false);
+$('pinBars').onchange=()=>{save('pinBars',$('pinBars').checked);revealBars();waitForReading()};
+function updateCounter(){
+ const label=pageName(n);
+ $('printed').textContent=label;
+ $('total').textContent='Арк. '+n+' / '+m.pages.length;
+ $('jumpOpen').ariaLabel=label+', аркуш '+n+' із '+m.pages.length+'. Перейти до сторінки';
+}
+{
+ const dialog=$('jump'),field=$('page'),note=$('jumpNote');
+ const numeric=label=>/^\d+[aа]?$/iu.test(label);
+ const canonical=label=>norm(label).replace(/^0+(?=\d)/,'').replace(/а$/,'a');
+ let byLeaf=false;
+ function promptPage(leaf){
+   byLeaf=leaf;
+   $('printMode').setAttribute('aria-pressed',String(!leaf));
+   $('leafMode').setAttribute('aria-pressed',String(leaf));
+   $('jumpLabel').textContent=leaf?'Номер аркуша':'Друкована сторінка';
+   field.value=leaf?n:numeric(m.pages[n-1].label)?m.pages[n-1].label:'';
+   field.removeAttribute('aria-invalid');
+   note.textContent=leaf?'Від 1 до '+m.pages.length:'Введіть номер, надрукований у книзі.';
+   field.focus({preventScroll:true});field.select();
+ }
+ $('jumpOpen').onclick=()=>{if(!m)return;dialog.showModal();promptPage(!numeric(m.pages[n-1].label))};
+ $('jumpClose').onclick=()=>dialog.close();
+ $('leafMode').onclick=()=>promptPage(true);
+ $('printMode').onclick=()=>promptPage(false);
+ field.oninput=()=>{field.removeAttribute('aria-invalid');note.textContent=''};
+ $('jumpForm').onsubmit=e=>{
+   e.preventDefault();
+   const q=canonical(field.value);
+   const target=byLeaf?(/^\d+$/.test(q)?Number(q):0):numeric(q)?m.pages.findIndex(p=>canonical(p.label)===q)+1:0;
+   if(target<1||target>m.pages.length){
+     note.textContent=byLeaf?'Виберіть аркуш від 1 до '+m.pages.length+'.':'Такої сторінки немає. Перевірте номер або виберіть «Аркуш».';
+     field.setAttribute('aria-invalid','true');field.focus();return;
+   }
+   dialog.close();rememberJump(target);show(target);
+ };
+ dialog.onclick=e=>{
+   if(e.target!==dialog)return;
+   const r=dialog.getBoundingClientRect();
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+ };
+}
 

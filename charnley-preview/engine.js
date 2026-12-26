@@ -44,10 +44,10 @@ async function neighbor(k,canvas,width,height){
   if(!canvas.isConnected)return;
   const page=await doc.getPage(k-c.first+1);
   if(!canvas.isConnected)return;
-  const g=m.pages[k-1],density=Math.min(devicePixelRatio||1,2,Math.sqrt(4000000/(width*height)),4096/Math.max(width,height));
-  const scale=width*density/g.width;
-  const viewport=page.getViewport({scale,offsetX:-g.x*scale,offsetY:-g.y*scale});
-  canvas.width=Math.ceil(width*density);canvas.height=Math.ceil(height*density);
+  const density=Math.min(devicePixelRatio||1,2,Math.sqrt(4000000/(width*height)),4096/Math.max(width,height));
+  const base=page.getViewport({scale:1});
+  const viewport=page.getViewport({scale:width*density/base.width});
+  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
   await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),canvas,viewport,background:'white'}).promise;
   canvas.dataset.rendered=String(k);
 }

@@ -20,38 +20,45 @@ def patch(file,changes):
         assert a in text,(file,a)
         text=text.replace(a,b)
     (out/file).write_text(text)
-prefs='<div class="prefs"><label>Темна тема<input type="checkbox" role="switch" id="darkTheme"></label><label>Зменшити поля<input type="checkbox" role="switch" id="trimMargins"></label><label>Перегляд<select id="layoutMode"><option value="single">По сторінці</option><option value="scroll">Вертикально</option><option value="spread">Розворот</option></select></label></div>'
+prefs='<div class="prefs"><label>Темна тема<input type="checkbox" role="switch" id="darkTheme"></label><label>Закріпити панелі<input type="checkbox" role="switch" id="pinBars"></label><label>Перегляд<select id="layoutMode"><option value="single">Одна сторінка</option><option value="scroll">Вертикально</option><option value="spread">Розворот</option></select></label></div>'
 patch('index.html',[
+ ('<span id="printed"></span><div class="count"><input id="page" type="number" min="1" value="1" inputmode="numeric" aria-label="Номер сторінки"><span id="total">/ —</span></div>', '<button class="count" id="jumpOpen" disabled aria-haspopup="dialog" title="Перейти до сторінки"><span id="printed"></span><span id="total"></span></button>'),
+ ('</body>',read('jump.html')+'</body>'),
  ('#eef1f5','#0d1923'),('<body>','<body class="dark">'),('<title>','<title>Чарнлі · Тест · '),
+ ('Вигляд сторінки','Налаштування читання'),
+ ('<div class="settings-section-title">Відображення сторінки</div>','<details id="filters"><summary>Яскравість і контраст</summary>'),
+ ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-02')])
+ ('charnley-722-20261226','charnley-preview-03')])
 patch('chunk-engine.js',[
  ('async function open(n){','async function open(n){stopWarm();if(active&&active.n!==n)direction=Math.sign(n-active.n);'),
- ('const key=[n,width,height,density]', 'const geom=m.pages[n-1];const key=[n,width,height,density,geom.x,geom.y,geom.width,geom.height]'),
- ('const base=page.getViewport({scale:1});','const scale=width*density/geom.width;'),
- ('scale:width*density/base.width','scale,offsetX:-geom.x*scale,offsetY:-geom.y*scale'),
- ('Math.ceil(viewport.width)','Math.ceil(width*density)'),('Math.ceil(viewport.height)','Math.ceil(height*density)'),
  ('window.aoNative={attach:',read('engine.js')+'\nwindow.aoNative={neighbor,warm,attach:')])
 file='reader-native.js'
 text=(out/file).read_text()
+text=text[:text.index(" const count=document.querySelector('.count');")]+text[text.index(" const before=controls;",text.index(" const count=document.querySelector('.count');")):]
 idx=text.index('async function search(){')
 text=text[:idx]+read('search.js')+'\n'+text[text.index("$('prev').onclick=",idx):]
 (out/file).write_text(text+'\n'+read('features.js')+'\n'+read('layouts.js'))
 patch(file,[
- ('charnley-ao-reader:v1:','charnley-preview:v1:'),('charnley-ao-display-v1','charnley-preview-display-v1'),
+ ("function hideBars(){","function hideBars(manual=false){if(!manual&&$('pinBars').checked)return;"),
+ ("else hideBars();","else hideBars(true);"),
+ ("if(!matchMedia('(pointer:coarse)').matches)return;","if($('pinBars').checked||!matchMedia('(pointer:coarse)').matches)return;"),
+ ("panel.open||$('viewSettings').open","panel.open||$('jump').open||$('viewSettings').open"),
+ ("$('printed').textContent=pageName(n);","updateCounter();"),
+ ("$('page').max=m.pages.length;$('page').value=n;$('total').textContent='/ '+m.pages.length;","$('jumpOpen').disabled=false;"),
+ ("$('page').onchange=()=>show($('page').value);$('page').onkeydown=e=>{if(e.key==='Enter')$('page').blur()};",""),
+ ("if(m){$('page').ariaLabel='Номер аркуша'}",""),
+ ('charnley-ao-reader:v1:','charnley-preview:v1:'),('charnley-ao-display-v1','charnley-preview-display-v2'),
  ("matchMedia('(prefers-color-scheme: dark)').matches","true"),
  ('Слово, фраза або номер сторінки','Слово, сторінка або рис. 149'),
  ("json('manifest.json')","json('reader-index.json')"),(' m=data;', ' m=data;setupPages();'),
- ("const box=$('links');box.replaceChildren();","const geom=m.pages[p-1],box=$('links');box.replaceChildren();"),
- ('left:l.x*100','left:(l.x*geom.ow-geom.x)/geom.width*100'),('top:l.y*100','top:(l.y*geom.oh-geom.y)/geom.height*100'),
- ('width:l.w*100','width:l.w*geom.ow/geom.width*100'),('height:l.h*100','height:l.h*geom.oh/geom.height*100'),
  ('centerPageStart();status.hidden=true;lastVisible=target;', 'positionOnOpen();status.hidden=true;lastVisible=target;'),
  ('duration:215','duration:110'),('if(!motion.matches&&typeof paper.animate','if(!flowing()&&!motion.matches&&typeof paper.animate'),('      links(target,t);','      links(target,t);paintHits();window.aoNative.warm(target);'),
  ('updateFitControl();\n  if(!view.', 'updateFitControl();queuePosition();\n  if(!view.'),
  ("    resetMotion();const t=++seq;", "    $('hits').replaceChildren();resetMotion();const t=++seq;")])
 patch(file,[
- ("async function links(p,t){const geom=m.pages[p-1],box=$('links');","async function links(p,t,box=$('links')){const geom=m.pages[p-1];"),
+ ("async function links(p,t){const box=$('links');","async function links(p,t,box=$('links')){"),
  ("if(t!==seq)return;for(const l of data)","if((t!==null&&t!==seq)||!box.isConnected)return;for(const l of data)"),
  ("const base=fitMode==='height'?Math.min(w,h*pw/ph):Math.min(w,pw);\n    width=Math.max(1,Math.round(base*zoom));height=Math.max(1,Math.round(width*ph/pw));\n    sw=Math.max(cw,Math.ceil(width+pl+pr));sh=Math.max(ch,Math.ceil(height+pt+pb));","({width,height,sw,sh}=geometry(w,h,pw,ph,pl,pt,pr,pb,cw,ch));"),
  ('function centerPageHorizontal(){','function centerPageHorizontal(){if(spread()&&m.pages[n]){view.scrollLeft=(view.scrollWidth-view.clientWidth)/2;return}'),
@@ -61,7 +68,7 @@ patch(file,[
  ("const target=n+(dx<0?1:-1);","const target=Math.max(1,Math.min(m.pages.length,n+(dx<0?1:-1)*stepPage()));"),
  ('target=n+Math.sign(trackDistance)','target=Math.max(1,Math.min(m.pages.length,n+Math.sign(trackDistance)*stepPage()))'),
  ('const previous=lastVisible;', 'const previous=lastVisible,tracking=following;'),
- ('positionOnOpen();','positionOnOpen(tracking);'),('function positionOnOpen(){','function positionOnOpen(tracking){'),('else if(!following)centerPageStart()', 'else if(!tracking)centerPageStart()'),
+ ('positionOnOpen();','positionOnOpen(tracking);'),
  ("if(!flowing()&&!motion.matches&&typeof paper.animate","if(!flowing()&&!previous&&!motion.matches&&typeof paper.animate"),
  ("    if(!position||position.page", "    if(modeChoice.value!==position?.layout||!position||position.page"),
  ("top:view.scrollTop,page:n,zoom", "top:view.scrollTop,page:n,zoom,layout:modeChoice.value"),

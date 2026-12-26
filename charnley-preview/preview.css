@@ -59,3 +59,50 @@ body.dark #viewport{background:none}
 #book #rail{scroll-padding-block:calc(var(--head) + 24px) 18px}
 #book #parts button[aria-current]{border-radius:9px}
 @media (max-width:360px){#book footer .toolbar:has(#returnPage:not([hidden])) button{min-width:37px;width:37px}}
+
+/* One clear target for both printed and digital numbering. */
+#book footer .toolbar #jumpOpen{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;
+ min-height:46px;min-width:92px;width:auto;gap:2px;padding:4px 10px;
+ border-radius:11px;font-variant-numeric:tabular-nums;color:var(--ink);
+ background:var(--control-bg);border:1px solid var(--line)
+}
+#book .toolbar #printed{font-size:14px;line-height:1.25;color:var(--accent);font-weight:700}
+#book .toolbar #total{font:500 11px/1.25 system-ui;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+#book .toolbar #jumpOpen:hover,#book .toolbar #jumpOpen:focus-visible{border-color:var(--accent)}
+#book .toolbar #prev,#book .toolbar #next{border-radius:13px}
+#book .toolbar #returnPage{border-radius:12px;background:var(--chip)}
+#book footer .nav-group{gap:6px}
+#book #progress::-webkit-slider-thumb{width:15px;height:15px;margin-top:-6px}
+#book #progress::-moz-range-thumb{width:13px;height:13px}
+#viewSettings .prefs select{max-width:60%}
+#viewSettings details{border-top:1px solid var(--line);margin:10px 0 0}
+#viewSettings summary{padding:14px 3px;color:var(--ink);cursor:pointer;font:600 14px/1.35 system-ui}
+#viewSettings details[open] summary{color:var(--accent)}
+#jump{width:min(390px,calc(100% - 20px));margin:auto;padding:14px 18px 18px;border-radius:20px;overflow:auto;max-height:90dvh;background:var(--surface);box-shadow:0 24px 80px #0004}
+#jump::backdrop{background:rgba(4,13,22,.6)}
+#jump .jumpTypes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--control-bg);border-radius:14px;margin:12px 0 16px}
+#jump .jumpTypes button{color:var(--muted);font-size:14px;min-height:42px;width:100%;border-radius:10px}
+#jump button[aria-pressed=true]{color:var(--accent);background:var(--surface);font-weight:700;box-shadow:0 1px 3px #00122615}
+#jump label{font-size:14px;font-weight:600}
+.jumpRow{display:flex;gap:10px;margin:8px 0 10px}
+#jump #page{min-width:0;flex:1;min-height:48px;border:1px solid var(--line);background:var(--control-bg);color:var(--ink);font:600 20px system-ui;text-align:center;border-radius:12px}
+#jump #page:focus{outline:2px solid var(--accent);outline-offset:-2px}
+#jump #page[aria-invalid=true]{outline:2px solid #de7757}
+#jump .jumpRow button{padding:0 20px;width:auto;min-height:48px;border-radius:12px;background:var(--accent);color:var(--surface);font-size:15px;font-weight:680}
+#jumpNote{color:var(--muted);font-size:13px;line-height:1.45;min-height:19px}
+@media(max-width:600px){
+ #book footer .nav-group{gap:2px}
+ #book footer .toolbar #jumpOpen{flex:1;max-width:134px;padding-inline:3px}
+ #jump{margin:auto auto max(10px,env(safe-area-inset-bottom))}
+}
+@media(max-width:375px){
+ #book footer .toolbar #jumpOpen{min-width:76px;padding-inline:1px}
+ #book .toolbar #total{font-size:10px}
+ #book .toolbar #printed{font-size:12px}
+ #book footer .nav-group{gap:0}
+}
+@media(max-height:480px){
+ #book footer .toolbar #jumpOpen{min-height:40px;padding-block:1px}
+ #jump{margin:auto}
+}
