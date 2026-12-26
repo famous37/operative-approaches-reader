@@ -30,7 +30,7 @@ patch('index.html',[
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-06')])
+ ('charnley-722-20261226','charnley-preview-07')])
 patch('chunk-engine.js',[
  ('async function open(n){','async function open(n){stopWarm();if(active&&active.n!==n)direction=Math.sign(n-active.n);'),
  ("const key=[n,width,height,density]","const key=[n,width,height,density,cropped]"),
@@ -94,3 +94,33 @@ patch('chunk-engine.js',[
  ("window.devicePixelRatio||1,3,", "window.devicePixelRatio||1,zoom>1.01?3:2,")])
 with (out/'style.css').open('a') as css:css.write('\n'+read('preview.css'))
 
+
+# One scheduled resize per frame, shared by mobile browser chrome, bars and the viewport.
+patch(file,[
+ ("||'с. '+label;", "||(/^\\d+[aа]?$/iu.test(label)?'с. '+label:label);"),
+ ("window.addEventListener('resize',fit);",""),
+ ("controls();window.addEventListener('resize',()=>requestAnimationFrame(fit));","controls();"),
+ ("const ro=new ResizeObserver(()=>requestAnimationFrame(fit));","const ro=new ResizeObserver(queueMeasure);"),
+ ("const watch=new ResizeObserver(measureBars);","const watch=new ResizeObserver(queueMeasure);"),
+ ("window.addEventListener('resize',measureBars);", """let measureFrame=0;
+function queueMeasure(){
+ if(measureFrame||document.hidden)return;
+ measureFrame=requestAnimationFrame(()=>{measureFrame=0;measureBars()});
+}
+window.addEventListener('resize',queueMeasure);
+window.addEventListener('pageshow',queueMeasure);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){queueMeasure();waitForReading()}
+ else{cancelAnimationFrame(measureFrame);measureFrame=0;clearTimeout(idleTimer)}
+});"""),
+ ("if(pageBody.classList.contains('reading'))return;", "if(pageBody.classList.contains('reading')){fit();return}"),
+ ("if(!m||paper.hidden)return;\n  const p=pageFrames[n-1]", "if(!m||paper.hidden||!view.clientWidth||!view.clientHeight)return;\n  const p=pageFrames[n-1]"),
+ ("const a=resized?readAnchor(view.clientWidth/2,view.clientHeight/2):null;", "const a=resized?readAnchor(old.cw/2,old.ch/2):null;"),
+ ("if(!m||panel.open||/INPUT|BUTTON|A/.test(e.target.tagName))return;if(e.key==='ArrowLeft')show(n-stepPage());if(e.key==='ArrowRight')show(n+stepPage())", "return"),
+ (";document.addEventListener('keydown',e=>{return});",";"),
+ ("$('mark').title=marks.includes(n)?'Прибрати закладку':'Додати закладку';","$('mark').title=marks.includes(n)?'Прибрати закладку':'Додати закладку';$('mark').setAttribute('aria-label',$('mark').title);"),
+ ("const a=e.target.closest('#links a[href^=\"#p=\"]');","const a=e.target.closest('#links a[href^=\"#p=\"],.otherLinks a[href^=\"#p=\"]');"),
+ ("if(modeChoice.value!==position?.layout||!position", "if(position?.width!==view.clientWidth||position?.height!==view.clientHeight||modeChoice.value!==position?.layout||!position"),
+ ("top:view.scrollTop,page:n,zoom,layout:modeChoice.value","top:view.scrollTop,page:n,zoom,layout:modeChoice.value,width:view.clientWidth,height:view.clientHeight"),
+ ("if(e.key==='Escape'&&!panel.open&&document.body", "if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&document.body")
+])

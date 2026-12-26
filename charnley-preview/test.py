@@ -12,8 +12,8 @@ def inspect_ui(key,selector=None):
     p.wait_for_timeout(340)
     if selector:
         assert p.locator(selector).evaluate("(el)=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth+1"), key
-    if key!='desktop':return
-    data=p.screenshot(type='jpeg',quality=85,clip=dict(x=0,y=0,width=305,height=840))
+    if key in ['reading','desktop']:return
+    data=p.locator(selector).screenshot(type='jpeg',quality=85)
     print("UILOOK"+key,base64.b64encode(data).decode())
 def choose(layout):
     p.evaluate('revealBars()')
@@ -157,7 +157,7 @@ with sync_playwright() as pw:
         p.click('#viewSettingsOpen')
         if w==390:snap('settings')
         inspect_ui('main'+str(w),'#viewSettings')
-        assert p.evaluate("getComputedStyle($('viewSettings')).backdropFilter.includes('blur')")
+        assert p.evaluate("getComputedStyle($('viewSettings')).backdropFilter==='none'")
         p.click('#filters summary')
         p.click('[data-preset="text"]')
         assert p.evaluate("$('adjust-contrast').style.getPropertyValue('--level')==='50%'")
@@ -216,5 +216,41 @@ with sync_playwright() as pw:
             print('Reconnect OK')
         assert not errors,errors
         p.close()
+    errors=[]
+    p=browser.new_page(viewport=dict(width=412,height=892),is_mobile=True,has_touch=True,device_scale_factor=1)
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.set_default_timeout(8000)
+    p.goto(url+'#p=13')
+    ready(13)
+    p.evaluate("revealBars();zoomAt(1.5)")
+    for ww,hh in [(412,892),(320,568),(360,800),(600,900),(601,800),(844,390),(768,1024),(1024,768),(900,1440),(1440,900),(390,844)]:
+        p.set_viewport_size(dict(width=ww,height=hh))
+        p.evaluate("revealBars()")
+        p.wait_for_timeout(330)
+        for back in [False,True]:
+            p.evaluate("(back)=>{jumps=back?[208]:[];controls()}",back)
+            result=p.evaluate("""()=>{
+               const box=id=>$(id).getBoundingClientRect(),a=box('printed'),button=box('jumpOpen'),
+                 footer=document.querySelector('footer').getBoundingClientRect(),c=getComputedStyle($('printed'));
+               return [n===13,zoom===1.5,a.width>40,a.left>=box('prev').right-1,a.right<=box('next').left+1,
+                 a.left>=button.left-1,a.right<=button.right+1,box('viewSettingsOpen').right<=footer.right+1,
+                 c.textOverflow==='ellipsis' && c.overflow==='hidden' && c.whiteSpace==='nowrap',
+                 innerWidth>412||$('printed').scrollWidth>$('printed').clientWidth,
+                 $('jumpOpen').title.includes($('printed').textContent),$('total').scrollWidth<=$('total').clientWidth+1,
+                 document.querySelector('header').getBoundingClientRect().right<=innerWidth+1];
+            }""")
+            print('LABEL',ww,hh,back,result,p.inner_text('#printed'))
+            if ww in [412,320,844,1024]:inspect_ui('foot'+str(ww)+str(int(back)),'footer')
+            assert all(result),result
+        if ww in [320,844,1024]:
+            p.click('#jumpOpen')
+            assert p.inner_text('#currentLabel')==p.inner_text('#printed')
+            inspect_ui('name'+str(ww),'#jump')
+            p.click('#jumpClose')
+            p.click('#viewSettingsOpen')
+            inspect_ui('panel'+str(ww),'#viewSettings')
+            p.click('#viewSettingsClose')
+    assert not errors,errors
+    p.close()
     browser.close()
 print('All preview checks passed.')

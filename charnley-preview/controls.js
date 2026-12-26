@@ -15,7 +15,7 @@
    warmth:'<path d="M14.5 13.2V5a2.5 2.5 0 0 0-5 0v8.2a4.6 4.6 0 1 0 5 0ZM12 10v7m6-12h2m-2 4h1"/>',
    reset:'<path d="M4 4v6h6M4.4 10A8 8 0 1 1 5 16"/>',
    down:'<path d="m6 9 6 6 6-6"/>',
-   choose:'<path d="m8 9 4-4 4 4m-8 6 4 4 4-4"/>'
+   choose:'<path d="m7 10 5 5 5-5"/>'
  };
  function svg(name){
    return '<svg class="settingGlyph" aria-hidden="true" viewBox="0 0 24 24">'+glyphs[name]+'</svg>';
@@ -51,13 +51,13 @@
    ['F / Esc','Увійти в режим читання або вийти']
   ].map(([key,help])=>'<div><span>'+key+'</span><span>'+help+'</span></div>').join('')+'</div>');
  $('viewSettings').querySelector('.settings-note').textContent='Для перегляду рентгенограм і клінічних зображень виберіть «Оригінал».';
- $('i-prev').innerHTML='<path d="m14.8 5-7 7 7 7"/>';
- $('i-next').innerHTML='<path d="m9.2 5 7 7-7 7"/>';
+ $('i-prev').innerHTML='<path d="M20 12H4m7-7-7 7 7 7"/>';
+ $('i-next').innerHTML='<path d="M4 12h16m-7-7 7 7-7 7"/>';
  $('i-close').innerHTML='<path d="M6 6l12 12M18 6 6 18"/>';
  $('i-search').innerHTML='<circle cx="10.6" cy="10.6" r="7.15"/><path d="m16 16 4.7 4.7"/>';
  $('i-settings').innerHTML='<path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>';
  function syncColor(){
-   document.querySelector('meta[name=theme-color]').content=document.body.classList.contains('dark')?'#0b1625':'#dfeaf7';
+   document.querySelector('meta[name=theme-color]').content=document.body.classList.contains('dark')?'#101417':'#f5f9fc';
  }
  $('theme').addEventListener('click',syncColor);syncColor();
 })();

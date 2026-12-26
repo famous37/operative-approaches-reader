@@ -20,13 +20,13 @@ function setupPages(){
 function storePosition(){
   if(!m||paper.hidden||view.hasAttribute('aria-busy')||!view.clientWidth||!view.clientHeight||!fitted||fitted.n!==n)return;
   const w=view.clientWidth,h=view.clientHeight;
-  save('fullPagePosition',{p:n,cropped,z:zoom,mode:fitMode,w,h,left:view.scrollLeft,top:view.scrollTop,a:readAnchor(w/2,h/2)});
+  save('fullPagePosition',{p:n,cropped,z:zoom,mode:fitMode,w,h,layout:modeChoice.value,left:view.scrollLeft,top:view.scrollTop,a:readAnchor(w/2,h/2)});
 }
 function queuePosition(){clearTimeout(positionTimer);positionTimer=setTimeout(storePosition,140)}
 function positionOnOpen(tracking){
   const saved=resume;resume=null;
   if(saved?.p===n&&saved.a&&Number.isFinite(saved.a.fx)&&Number.isFinite(saved.a.fy)){
-    if(saved.w===view.clientWidth&&saved.h===view.clientHeight)view.scrollTo(saved.left,saved.top);
+    if(saved.layout===modeChoice.value&&saved.w===view.clientWidth&&saved.h===view.clientHeight)view.scrollTo(saved.left,saved.top);
     else restoreAnchor(saved.a,view.clientWidth/2,view.clientHeight/2);
   }else if(!tracking)centerPageStart();
   const current=document.querySelector('#parts [aria-current]');
@@ -46,6 +46,9 @@ $('pinBars').onchange=()=>{save('pinBars',$('pinBars').checked);revealBars();wai
 function updateCounter(){
  const label=pageName(n);
  $('printed').textContent=label;
+ $('jumpOpen').title=label+' · Перейти до сторінки';
+ $('currentLabel').textContent=label;
+ $('currentLabel').hidden=/^с\. \d+[aа]?$/iu.test(label);
  $('total').textContent='Арк. '+n+' / '+m.pages.length;
  $('jumpOpen').ariaLabel=label+', аркуш '+n+' із '+m.pages.length+'. Перейти до сторінки';
 }

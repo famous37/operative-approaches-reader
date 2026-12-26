@@ -1,6 +1,7 @@
 
 const modeChoice=$('layoutMode'),wide=matchMedia('(min-width: 760px)');
 let chosenLayout=read('layout','single');
+if(!['single','spread','scroll'].includes(chosenLayout))chosenLayout='single';
 const flowing=()=>modeChoice.value==='scroll';
 const spread=()=>modeChoice.value==='spread'&&wide.matches;
 const stepPage=()=>spread()?2:1;
@@ -56,11 +57,13 @@ function updateNeighbors(items){
       const canvas=document.createElement('canvas');el.prepend(canvas);
       try{
         await window.aoNative.neighbor(k,canvas,width,height);
-        if(!canvas.dataset.rendered||el.dataset.render!==key){canvas.remove();continue}
+        if(!canvas.dataset.rendered||el.dataset.render!==key){
+          canvas.remove();if(el.dataset.render===key)delete el.dataset.render;continue;
+        }
         for(const old of el.querySelectorAll('canvas'))if(canvas!==old)old.remove();
         el.querySelector('button')?.remove();
       }catch{
-        canvas.remove();delete el.dataset.render;
+        canvas.remove();if(!el.isConnected||el.dataset.render!==key)continue;delete el.dataset.render;
         if(!el.querySelector('button')){
           const retry=document.createElement('button');retry.textContent='Повторити завантаження';retry.onclick=()=>fit();el.append(retry);
         }
@@ -82,12 +85,17 @@ function scheduleFollow(){
 }
 view.addEventListener('scroll',scheduleFollow,{passive:true});
 function selectLayout(){
+  const previous=modeChoice.value;
   modeChoice.value=chosenLayout==='spread'&&!wide.matches?'single':chosenLayout;
   modeChoice.querySelector('[value=spread]').disabled=!wide.matches;
   if(!m||paper.hidden)return;
-  zoom=1;fit();centerPageStart();controls();queuePosition();
+  if(previous!==modeChoice.value){fit();centerPageStart();controls();queuePosition()}
 }
-modeChoice.onchange=()=>{chosenLayout=modeChoice.value;save('layout',chosenLayout);selectLayout()};
+modeChoice.onchange=()=>{
+  chosenLayout=modeChoice.value;save('layout',chosenLayout);
+  if(!m||paper.hidden)return;
+  zoom=1;fit();centerPageStart();controls();queuePosition();
+};
 wide.addEventListener('change',selectLayout);
 selectLayout();
 
