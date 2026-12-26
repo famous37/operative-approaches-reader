@@ -23,14 +23,14 @@ compare_js="""async n=>{
  const href=new URL(c.url,url).href, hash=async d=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',d)),x=>x.toString(16).padStart(2,'0')).join('');
  let entry=window.__qaChunk;
  if(entry?.href!==href){
-  if(entry)await entry.doc.destroy();
+  if(entry)await entry.task.destroy();
   const bytes=new Uint8Array(await (await fetch(href,{cache:'no-cache'})).arrayBuffer());
   if(bytes.length!==c.bytes||await hash(bytes)!==c.sha256)throw Error('Wrong published block '+href);
   const options={data:bytes,password:'',cMapPacked:true,isEvalSupported:false,disableWorkerRendering:true,isOffscreenCanvasSupported:false,isImageDecoderSupported:false,useWorkerFetch:false,enableHWA:false};
   for(const [k,v] of Object.entries(index.assets||{}))options[k]=new URL(v,url).href;
-  const doc=await api.getDocument(options).promise;
+  const task=api.getDocument(options),doc=await task.promise;
   if(doc.numPages!==c.last-c.first+1)throw Error('Incorrect block page count');
-  entry=window.__qaChunk={href,doc};
+  entry=window.__qaChunk={href,doc,task};
  }
  const page=await entry.doc.getPage(n-c.first+1), surf=document.getElementById('pageSurface'),scale=Number(surf.dataset.pdfScale);
  let nativeCover=null;
@@ -49,7 +49,7 @@ compare_js="""async n=>{
  const out={page:n,scale,width:surf.width,height:surf.height,dpr:devicePixelRatio,css_width:surf.clientWidth,reader_sha256:await hash(a),block_sha256:await hash(b),changed_pixels:changed,changed_above_12:above12,max_difference:max,source_chunk:c.url,native_cover:nativeCover};
  tmp.width=0;tmp.height=0;return out;
 }"""
-manifest_js="""async()=>{
+manifest_js=r"""async()=>{
  const root=new URL('.',location.href),m=await (await fetch(new URL('manifest.json',root),{cache:'no-cache'})).json(),c=await (await fetch(new URL('chunks.json',root),{cache:'no-cache'})).json();
  let internal=0,external=0;
  if(m.source_sha256!==c.source_sha256||m.pages.length!==337||m.toc.length!==344||c.chunks.length!==11)throw Error('manifest mismatch');
