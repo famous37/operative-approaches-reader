@@ -30,7 +30,7 @@ patch('index.html',[
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-05')])
+ ('charnley-722-20261226','charnley-preview-06')])
 patch('chunk-engine.js',[
  ('async function open(n){','async function open(n){stopWarm();if(active&&active.n!==n)direction=Math.sign(n-active.n);'),
  ("const key=[n,width,height,density]","const key=[n,width,height,density,cropped]"),

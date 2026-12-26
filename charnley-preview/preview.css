@@ -75,7 +75,18 @@ body.dark #book #workspace{
 #book #progress::-moz-range-progress{background:var(--fill);height:4px}
 #book #progress::-moz-range-thumb{height:12px;width:18px;background:#fff;border-radius:12px;box-shadow:0 1px 6px #01255266;border:0}
 #book #pageHint,#book #status{border-radius:18px;color:var(--ink);background:var(--surface);box-shadow:var(--inner),var(--lift)}
-#book #rail{scroll-padding-block:calc(var(--head) + 24px) 18px;box-shadow:inset -1px 0 0 var(--line)}
+#book #rail{
+ width:calc(var(--rail) - var(--gap));margin:calc(var(--head) + max(var(--gap),env(safe-area-inset-top)) + 12px) 0 max(var(--gap),env(safe-area-inset-bottom)) var(--gap);
+ padding:9px 10px 13px;border-radius:28px;scrollbar-color:var(--railTrack) transparent
+}
+#book #rail .railTop{border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:5px}
+#book #rail #fold{background:var(--shine),var(--chip);box-shadow:var(--inner);border-radius:50%;color:var(--ink)}
+#book #rail #parts{scroll-padding-block:8px;scrollbar-width:thin;overscroll-behavior:contain}
+@media(min-height:500px){
+ #book #rail #parts{overflow:auto;flex:1;min-height:0}
+}
+#book #rail #allMarks{margin:10px 0 3px}
+#book #rail small{font-size:11px}
 #book #rail #parts button,#allMarks{border-radius:16px;line-height:1.4;font-size:14px}
 #book #parts button[aria-current],#panel #entries .toc-node[data-current=true]{background:var(--shine),var(--soft);box-shadow:var(--inner);border-radius:16px;color:var(--accent)}
 #book #parts button span{font-variant-numeric:tabular-nums}
@@ -221,6 +232,8 @@ dialog .dialogtop #backJump:disabled{display:none}
  #book .toolbar #printed{font-size:12px}
  #book .toolbar #total{font-size:10px}
  #book footer .nav-group{gap:0}
+ #book footer .toolbar:has(#returnPage:not([hidden])) .nav-group{gap:3px}
+ #book footer .toolbar:has(#returnPage:not([hidden])) :is(#prev,#returnPage,#next){height:37px;min-height:37px}
  #book footer .toolbar:has(#returnPage:not([hidden])) button{min-width:37px;width:37px}
  #book footer .toolbar #jumpOpen{min-width:74px}
  #book header{gap:0}

@@ -10,7 +10,10 @@ def snap(key):
     assert p.evaluate("['header','footer'].every(key=>{const el=document.querySelector(key);return el.getBoundingClientRect().right<=innerWidth+1})")
 def inspect_ui(key,selector=None):
     p.wait_for_timeout(340)
-    data=(p.locator(selector) if selector else p).screenshot(type='jpeg',quality=81)
+    if selector:
+        assert p.locator(selector).evaluate("(el)=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth+1"), key
+    if key!='desktop':return
+    data=p.screenshot(type='jpeg',quality=85,clip=dict(x=0,y=0,width=305,height=840))
     print("UILOOK"+key,base64.b64encode(data).decode())
 def choose(layout):
     p.evaluate('revealBars()')
@@ -84,8 +87,6 @@ with sync_playwright() as pw:
             inspect_ui('toc','#panel')
             p.click('#tabMarks')
             p.click('#close')
-        if w==390 or w==320:
-            print('BAR'+str(w),base64.b64encode(p.screenshot(type='jpeg',quality=82,clip=dict(x=0,y=h-84,width=w,height=84))).decode())
         p.click('#jumpOpen')
         if w==390:inspect_ui('jump','#jump')
         assert p.input_value('#page')=='192'
@@ -102,7 +103,6 @@ with sync_playwright() as pw:
         ready(208)
         print('Jump by both numbers OK',w)
         p.focus('#viewport')
-        if w==320:print('BACK',base64.b64encode(p.screenshot(type='jpeg',quality=82,clip=dict(x=0,y=h-84,width=w,height=84))).decode())
         if w==320:
             p.click('#viewSettingsOpen')
             inspect_ui('mini','#viewSettings')
@@ -194,6 +194,12 @@ with sync_playwright() as pw:
             snap('spread')
             p.evaluate('revealBars()')
             inspect_ui('desktop')
+            assert p.evaluate("""()=>{
+              const box=s=>document.querySelector(s).getBoundingClientRect();
+              return box('#rail').top>box('header').bottom && box('#rail').bottom<=innerHeight
+                && box('#parts [aria-current]').bottom<=box('#parts').bottom+1
+                && box('#allMarks').top>=box('#parts').bottom-1;
+            }""")
         p.evaluate("revealBars()")
         p.click('#viewSettingsOpen')
         p.click('#trimMargins')
