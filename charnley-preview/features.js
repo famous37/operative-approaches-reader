@@ -106,4 +106,5 @@ trimSwitch.onchange=()=>{
   else if(anchor.paired)restoreAnchor(anchor,view.clientWidth/2,view.clientHeight/2);
   else restoreAnchor({fx:(x-now.x)/now.width,fy:(y-now.y)/now.height},view.clientWidth/2,view.clientHeight/2);
   links(n,seq);paintHits();storePosition();
+  trimSwitch.dispatchEvent(new Event('trimchange'));
 };

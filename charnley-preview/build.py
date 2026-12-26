@@ -167,6 +167,8 @@ text=text.replace("x.textContent='×';", """x.innerHTML='<svg aria-hidden="true"
 (out/file).write_text(text)
 
 patch(file,[
+ ("$('trimMargins').addEventListener('change',()=>queueMicrotask(()=>rememberPosition()));","$('trimMargins').addEventListener('trimchange',()=>rememberPosition());"),
+ ("dialog.addEventListener('close',()=>{revealBars();waitForReading()});","dialog.addEventListener('close',()=>{if(!dialog.open){revealBars();waitForReading()}});"),
  ("panel.onclose=()=>{searchSeq++}", "panel.onclose=()=>{if(!panel.open)searchSeq++}"),
  ("M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m6 0 4-1","M12 6.25C9 4.4 5.6 4 2.5 5v13.5c3.1-1 6.5-.6 9.5 1.25 3-1.85 6.4-2.25 9.5-1.25V5C18.4 4 15 4.4 12 6.25v13.5M6 9l2.5.6M18 9l-2.5.6"),
  ("M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z","M7.5 3.25h9a2 2 0 0 1 2 2v15.5L12 16.8l-6.5 3.95V5.25a2 2 0 0 1 2-2Z")

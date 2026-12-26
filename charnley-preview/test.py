@@ -212,6 +212,9 @@ with sync_playwright() as pw:
         p.click('#trimMargins')
         p.click('#viewSettingsClose')
         assert p.evaluate("!cropped")
+        p.wait_for_timeout(350)
+        print("After trim",p.evaluate("[n,view.scrollTop,positions[n-1]?.top,Array.from(stage.querySelectorAll('canvas'),c=>c.dataset.frame)]"))
+        ready(211 if w>=760 else 209)
         p.wait_for_selector('[data-rendered="212"]' if w>=760 else '[data-rendered="210"]')
         choose('single')
         if w==390:
