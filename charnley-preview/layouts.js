@@ -40,25 +40,17 @@ function setGap(value){
 }
 gapSlider.oninput=()=>setGap(gapSlider.valueAsNumber);
 $('flushPages').onclick=()=>setGap(spreadGap?0:previousGap);
-function geometry(w,h,pw,ph,pl,pt,pr,pb,cw,ch){
-  const second=spread()&&pageFrames[n],gap=second?spreadGap:10;
-  stage.classList.toggle('paired',!!second);
-  stage.classList.toggle('joined',!!second&&gap===0);
+const nativePages=window.aoNative;
+let preparedRight=null;
+function pageSize(k,w,h){
+  const {width:pw,height:ph}=pageFrames[k-1];
+  const second=spread()&&pageFrames[k],gap=spreadGap;
   const ratio=second?second.width/second.height:0;
-  let width,height,sw,sh,x,y,extra=[];
+  let width,height;
   if(flowing()){
     width=Math.round(Math.min(w,840)*zoom);
-    sw=Math.max(cw,width+pl+pr);
-    let top=pt;
-    positions=pageFrames.map(p=>{
-      const height=Math.round(width*p.height/p.width);
-      const pos={top,height,width,left:(sw-width)/2};
-      top+=height+gap;return pos;
-    });
-    ({height,top:y,left:x}=positions[n-1]);
-    sh=Math.max(ch,top-gap+pb);
-    for(const k of [n-1,n+1])if(positions[k-1])extra.push({k,...positions[k-1]});
-  }else{
+    return {width,height:Math.round(width*ph/pw),other:0};
+  }
     let other=0;
     if(second){
       const available=Math.max(2,w-gap);
@@ -72,6 +64,45 @@ function geometry(w,h,pw,ph,pl,pt,pr,pb,cw,ch){
       const base=fitMode==='height'?Math.min(w,h*pw/ph):Math.min(w,840);
       width=Math.max(1,Math.round(base*zoom));height=Math.max(1,Math.round(width*ph/pw));
     }
+  return {width,height,other};
+}
+// The same geometry is used before rendering and when placing finished pixels.
+function pagePlan(k){
+  stage.style.padding='var(--above) var(--page-inset) var(--below)';
+  const css=getComputedStyle(stage);
+  const pad=p=>parseFloat(css[p])||0;
+  const w=Math.max(1,Math.floor(view.clientWidth-pad('paddingLeft')-pad('paddingRight')));
+  const h=Math.max(1,Math.floor(view.clientHeight-pad('paddingTop')-pad('paddingBottom')));
+  const {width,height,other}=pageSize(k,w,h);
+  const plan=[nativePages.spec(k,width,height)];
+  if(other)plan.push(nativePages.spec(k+1,other-spreadGap,height));
+  return plan;
+}
+let positionsFor=null,positionsEnd=0;
+function geometry(w,h,pw,ph,pl,pt,pr,pb,cw,ch){
+  const second=spread()&&pageFrames[n],gap=second?spreadGap:10;
+  stage.classList.toggle('paired',!!second);
+  stage.classList.toggle('joined',!!second&&gap===0);
+  let width,height,sw,sh,x,y,extra=[];
+  if(flowing()){
+    width=Math.round(Math.min(w,840)*zoom);
+    sw=Math.max(cw,width+pl+pr);
+    if(positionsFor!==pageFrames||positions[0]?.width!==width||positions[0]?.top!==pt||positions[0]?.left!==(sw-width)/2){
+      let top=pt;
+      positions=pageFrames.map(p=>{
+      const height=Math.round(width*p.height/p.width);
+      const pos={top,height,width,left:(sw-width)/2};
+      top+=height+gap;return pos;
+      });
+      positionsFor=pageFrames;positionsEnd=top-gap;
+    }
+    ({height,top:y,left:x}=positions[n-1]);
+    sh=Math.max(ch,positionsEnd+pb);
+    const reach=Math.min(3,Math.max(1,Math.ceil(ch/height)));
+    for(let i=1;i<=reach;i++)for(const k of [n- i,n+i])if(positions[k-1])extra.push({k,...positions[k-1]});
+  }else{
+    let other;
+    ({width,height,other}=pageSize(n,w,h));
     sw=Math.max(cw,Math.ceil(width+other+pl+pr));sh=Math.max(ch,Math.ceil(height+pt+pb));
     x=(sw-width-other)/2;y=pt+(sh-pt-pb-height)/2;
     if(second)x=Math.round(x);
@@ -84,8 +115,8 @@ function geometry(w,h,pw,ph,pl,pt,pr,pb,cw,ch){
 function updateNeighbors(items){
   clearTimeout(nearTimer);
   for(const el of stage.querySelectorAll('.neighbor'))if(!items.some(item=>String(item.k)===el.dataset.k))el.remove();
-  for(const item of items){
-    const {k,width,height,top,left}=item;
+  const work=[];
+  for(const {k,width,height,top,left} of items){
     let el=stage.querySelector('[data-k="'+k+'"]');
     if(!el){
       el=document.createElement('div');el.dataset.k=k;el.className='neighbor';
@@ -93,33 +124,50 @@ function updateNeighbors(items){
       const box=document.createElement('div');box.className='otherLinks';el.append(box);links(k,null,box);
     }
     Object.assign(el.style,{top:top+'px',left:left+'px',width:width+'px',height:height+'px'});
+    const s=nativePages.spec(k,width,height);
+    el.dataset.render=s.key;
+    const attach=canvas=>{
+      if(!el.isConnected||el.dataset.render!==s.key||canvas.id==='pageSurface')return;
+      const old=el.querySelector('canvas');
+      if(old!==canvas){old?.remove();el.prepend(canvas)}
+      el.querySelector('button')?.remove();
+    };
+    const old=el.querySelector('canvas');
+    if(old?.dataset.frame===s.key)continue;
+    const ready=preparedRight?.dataset.rendered===String(k)?preparedRight:nativePages.cached(s);
+    if(ready)attach(ready);
+    if(ready?.dataset.frame===s.key||el.pending===s.key)continue;
+    work.push(async()=>{
+      if(!el.isConnected||el.dataset.render!==s.key)return;
+      el.pending=s.key;
+      try{attach(await nativePages.request(s))}
+      catch(e){
+        if(!el.isConnected||el.dataset.render!==s.key||el.querySelector('button'))return;
+        const retry=document.createElement('button');retry.textContent='Повторити завантаження';
+        retry.onclick=()=>fit();el.append(retry);
+      }finally{if(el.pending===s.key)el.pending=null}
+    });
   }
-  if(!items.length)return;
-  nearTimer=setTimeout(async()=>{
-    for(const {k,width,height} of items){
-      const el=stage.querySelector('[data-k="'+k+'"]');if(!el)continue;
-      const key=[width,height].join('-');
-      if(el.dataset.render===key)continue;
-      el.dataset.render=key;
-      const canvas=document.createElement('canvas');el.prepend(canvas);
-      try{
-        await window.aoNative.neighbor(k,canvas,width,height);
-        if(!canvas.dataset.rendered||el.dataset.render!==key){
-          canvas.remove();if(el.dataset.render===key)delete el.dataset.render;continue;
-        }
-        for(const old of el.querySelectorAll('canvas'))if(canvas!==old)old.remove();
-        el.querySelector('button')?.remove();
-      }catch{
-        canvas.remove();if(!el.isConnected||el.dataset.render!==key)continue;delete el.dataset.render;
-        if(!el.querySelector('button')){
-          const retry=document.createElement('button');retry.textContent='Повторити завантаження';retry.onclick=()=>fit();el.append(retry);
-        }
-      }
-    }
-  },90);
+  if(work.length)nearTimer=setTimeout(()=>{for(const run of work)run()},view.hasAttribute('aria-busy')?0:65);
 }
+let scrollTween=0;
+function stopScrollTween(){cancelAnimationFrame(scrollTween);scrollTween=0}
+function glideToPage(from,to){
+  stopScrollTween();
+  const start=performance.now();
+  const step=now=>{
+    const t=Math.min(1,Math.max(0,(now-start)/175));
+    view.scrollTop=from+(to-from)*(1-(1-t)**3);
+    if(t<1)scrollTween=requestAnimationFrame(step);
+    else{scrollTween=0;scheduleFollow()}
+  };
+  step(start);
+}
+for(const type of ['wheel','pointerdown','touchstart'])view.addEventListener(type,stopScrollTween,{passive:true});
+window.addEventListener('resize',stopScrollTween);
 function followScroll(){
- if(!flowing()||!m||!positions.length||paper.hidden||view.hasAttribute('aria-busy'))return;
+ scrollTimer=0;
+ if(scrollTween||!flowing()||!m||!positions.length||paper.hidden||view.hasAttribute('aria-busy'))return;
  const mid=view.scrollTop+view.clientHeight/2;
  let k=positions.findIndex(p=>mid<p.top+p.height+5)+1;
  if(!k)k=positions.length;
@@ -128,13 +176,13 @@ function followScroll(){
 }
 function scheduleFollow(){
  if(!flowing())return;
- clearTimeout(scrollTimer);scrollTimer=setTimeout(followScroll,85);
+ if(!scrollTimer&&!scrollTween)scrollTimer=requestAnimationFrame(followScroll);
 }
 view.addEventListener('scroll',scheduleFollow,{passive:true});
 modeChoice.querySelector('input[value="'+chosenLayout+'"]').checked=true;
 syncGap();
 modeChoice.onchange=e=>{
-  chosenLayout=e.target.value;save('layout',chosenLayout);syncGap();
+  stopScrollTween();chosenLayout=e.target.value;save('layout',chosenLayout);syncGap();
   if(!m||paper.hidden)return;
   zoom=1;fit();centerPageStart();controls();queuePosition();
 };

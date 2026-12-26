@@ -333,5 +333,55 @@ with sync_playwright() as pw:
     assert not errors,errors
     print("Joined spread, zoom, rotation, paging and persistence passed")
     p.close()
+    # Follow the visible pixels at every paint, including abandoned turns.
+    p=browser.new_page(viewport=dict(width=412,height=880),has_touch=True,is_mobile=True)
+    p.on('pageerror',lambda e:(print("ERROR",e),errors.append(str(e))))
+    p.set_default_timeout(9000)
+    p.goto(url+'#p=17')
+    ready(17)
+    for mode in ['single','spread','scroll']:
+        if mode!='single':choose(mode)
+        p.evaluate('show(17)')
+        ready(17)
+        p.wait_for_timeout(650)
+        if mode=='scroll':p.wait_for_selector('.neighbor [data-rendered="18"]')
+        step=2 if mode=='spread' else 1
+        log=p.evaluate("""async step=>{
+          let frames=0,missing=0,shift=0,tears=0,stopped=false,scroll=[],seen=new Set();
+          const start=performance.now();
+          const loop=()=>{
+            if(stopped)return;
+            const main=$('pageSurface'),k=Number(main?.dataset.pdfPage);
+            if(!main||!main.width||paper.hidden||stage.hidden)missing++;
+            if(paper.style.translate||getComputedStyle(paper).transform!=='none')shift++;
+            if(spread()&&+stage.querySelector('.neighbor canvas')?.dataset.rendered!==k+1)tears++;
+            frames++;seen.add(k);scroll.push(view.scrollTop);requestAnimationFrame(loop);
+          };
+          loop();
+          await show(17+step);
+          const ms=performance.now()-start;
+          await new Promise(resolve=>setTimeout(resolve,280));
+          stopped=true;
+          return {frames,missing,shift,tears,ms,seen:[...seen],monotone:scroll.every((x,i)=>!i||x>=scroll[i-1]-1)};
+        }""",step)
+        print('MOTION',mode,log)
+        assert log['frames']>1 and log['missing']==log['shift']==log['tears']==0 and log['monotone']
+        assert log['seen']==[17,17+step]
+        p.evaluate("""async step=>{await Promise.all([2,3,1,4,2].map(x=>show(17+x*step)))}""",step)
+        ready(17+step*2)
+        p.wait_for_timeout(330)
+        assert p.evaluate("k=>n===k&&+$('pageSurface').dataset.pdfPage===k&&!document.querySelector('.outgoing')",17+step*2)
+        if mode=='scroll':
+            p.evaluate("view.scrollTop=positions[19].top-33")
+            ready(20)
+            assert p.evaluate("Math.abs(view.scrollTop-(positions[19].top-33))<2")
+        if mode=='spread':
+            p.emulate_media(reduced_motion='reduce')
+            p.evaluate("show(23)")
+            ready(23)
+            assert p.evaluate("!document.querySelector('.outgoing')")
+            p.emulate_media(reduced_motion='no-preference')
+    assert not errors,errors
+    p.close()
     browser.close()
 print('All preview checks passed.')

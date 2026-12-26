@@ -46,10 +46,13 @@
    ['F / Esc','Увійти в режим читання або вийти']
   ].map(([key,help])=>'<div><span>'+key+'</span><span>'+help+'</span></div>').join('')+'</div>');
  $('viewSettings').querySelector('.settings-note').textContent='Для перегляду рентгенограм і клінічних зображень виберіть «Оригінал».';
- $('i-prev').innerHTML='<path d="M20 12H4m7-7-7 7 7 7"/>';
- $('i-next').innerHTML='<path d="M4 12h16m-7-7 7 7-7 7"/>';
+ $('i-prev').innerHTML='<path d="M20 12H4.5m6.75-6.75L4.5 12l6.75 6.75"/>';
+ $('i-next').innerHTML='<path d="M4 12h15.5m-6.75-6.75L19.5 12l-6.75 6.75"/>';
  $('i-close').innerHTML='<path d="M6 6l12 12M18 6 6 18"/>';
  $('i-search').innerHTML='<circle cx="10.6" cy="10.6" r="7.15"/><path d="m16 16 4.7 4.7"/>';
+ $('i-back').innerHTML='<path d="m9 4.75-6 6 6 6M3 10.75h10.5a7 7 0 0 1 7 7v1.5"/>';
+ $('i-full').innerHTML='<path d="M8.5 4H6a2 2 0 0 0-2 2v2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M4 15.5V18a2 2 0 0 0 2 2h2.5"/>';
+ $('i-exit').innerHTML='<path d="M3 8.5h4a1.5 1.5 0 0 0 1.5-1.5V3M21 8.5h-4A1.5 1.5 0 0 1 15.5 7V3M3 15.5h4A1.5 1.5 0 0 1 8.5 17v4M21 15.5h-4a1.5 1.5 0 0 0-1.5 1.5v4"/>';
  $('i-settings').innerHTML='<path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>';
  function syncColor(){
    document.querySelector('meta[name=theme-color]').content=document.body.classList.contains('dark')?'#0b151e':'#edf5fb';

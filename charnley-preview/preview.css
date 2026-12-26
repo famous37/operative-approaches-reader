@@ -1,6 +1,8 @@
 /* Material controls on translucent tonal surfaces. No glass filters on page pixels. */
 body{
- font-family:Roboto,"Noto Sans",system-ui,sans-serif;
+ --reader-font:Roboto,"Noto Sans",system-ui,sans-serif;
+ font-family:var(--reader-font);font-kerning:normal;font-optical-sizing:auto;
+ --fade:168ms var(--ease);--stroke:1.85;
  --ink:#0f2534;--muted:#40596c;--accent:#005e86;--on-primary:#fff;--surface:#edf6fc;--stage-bg:#e0ebf4;
  --panelTint:#ffffffa8;--chip:#d4e7f4b8;--control-bg:#cbdeed88;--pressed:#bbdceb;
  --line:#264e6d24;--soft:#b9e6ff;--on-soft:#073e5f;--railTrack:#41668147;
@@ -39,10 +41,10 @@ body.dark{
 
 #book header{gap:8px}
 #book header .heading{min-width:0;margin:0 5px}
-#book header h1{font-weight:620;line-height:1.25;letter-spacing:-.015em}
-#book header .heading p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:450;margin-top:3px}
+#book header h1{font-weight:600;line-height:1.25;letter-spacing:-.015em}
+#book header .heading p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400;margin-top:3px}
 #book button,dialog button{touch-action:manipulation;transition:transform .16s var(--ease),background-color .18s,color .18s}
-#book button svg,dialog button svg{stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+#book button svg,dialog button svg{stroke-width:var(--stroke);stroke-linecap:round;stroke-linejoin:round}
 #book :is(header,footer) button,dialog .dialogtop button{color:var(--ink);border-radius:100px;min-height:44px;min-width:44px}
 #book header :is(#toc,#quickSearch),#book footer .toolbar :is(#prev,#next,#returnPage),dialog .dialogtop button:not(:disabled){
  background:var(--chip);box-shadow:none;border:0;color:var(--ink);border-radius:99px
@@ -71,7 +73,7 @@ body.dark{
  text-align:center;line-height:1.3;font-variant-numeric:tabular-nums
 }
 #book .toolbar #printed{font-size:15px;font-weight:600;color:var(--ink)}
-#book .toolbar #total{font-size:12px;font-weight:450;color:var(--muted)}
+#book .toolbar #total{font-size:12px;font-weight:400;color:var(--muted)}
 #currentLabel{margin:0 4px 16px;font-size:15px;line-height:1.4;color:var(--accent);overflow-wrap:anywhere}
 #jump[open] #jumpForm{flex:none}
 #book #pageHint{max-width:96%;white-space:normal;overflow-wrap:anywhere;text-align:center}
@@ -115,7 +117,7 @@ dialog:is(#panel,#viewSettings,#jump) .dialogtop{flex:none;padding:0 0 9px 5px;b
 dialog .dialogtop strong{font-size:20px;line-height:1.25;letter-spacing:-.02em;font-weight:600}
 dialog .dialogtop :is(#close,#viewSettingsClose,#jumpClose){position:relative;background:none!important;box-shadow:none!important}
 dialog .dialogtop :is(#close,#viewSettingsClose,#jumpClose)::before{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--chip);box-shadow:none}
-dialog .dialogtop :is(#close,#viewSettingsClose,#jumpClose) svg{position:relative;width:19px;height:19px;stroke-width:2.35}
+dialog .dialogtop :is(#close,#viewSettingsClose,#jumpClose) svg{position:relative;width:19px;height:19px;stroke-width:2}
 dialog .dialogactions{gap:5px}
 dialog .dialogtop #backJump:disabled{display:none}
 #viewSettings .settings-content,#panel #entries{scrollbar-width:thin;scrollbar-color:var(--railTrack) transparent}
@@ -131,7 +133,7 @@ dialog .dialogtop #backJump:disabled{display:none}
 #viewSettings .prefs label{padding:7px 14px;background:var(--panelTint);border-radius:6px}
 #viewSettings .prefs label:first-child{border-radius:20px 20px 5px 5px}
 #viewSettings .prefs label:last-child{border-radius:5px 5px 20px 20px}
-.settingGlyph{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.settingGlyph{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:var(--stroke);stroke-linecap:round;stroke-linejoin:round;flex:none}
 .symbolTile{flex:none;display:grid;place-items:center;width:24px;color:var(--accent)}
 #viewSettings .prefs input{
  -webkit-appearance:none;appearance:none;margin:0 0 0 auto;width:52px;height:32px;
@@ -205,7 +207,7 @@ dialog .dialogtop #backJump:disabled{display:none}
 }
 #viewSettings .presets{margin:0 10px 9px}
 #panel .tabs button,#viewSettings .presets button,#jump .jumpTypes button{
- min-width:0;flex:1;height:44px;min-height:44px;border-radius:6px;background:var(--chip);color:var(--ink);font-size:13px;letter-spacing:-.01em;font-weight:550
+ min-width:0;flex:1;height:44px;min-height:44px;border-radius:6px;background:var(--chip);color:var(--ink);font-size:13px;letter-spacing:-.01em;font-weight:500
 }
 #panel .tabs button[aria-pressed=true],#viewSettings .presets button[aria-pressed=true],#jump .jumpTypes button[aria-pressed=true]{
  color:var(--on-primary);font-weight:600;background:var(--accent);box-shadow:none;border-radius:24px
@@ -229,7 +231,7 @@ dialog .dialogtop #backJump:disabled{display:none}
 #panel #searchForm{margin:12px 0 0;gap:8px}
 #panel #searchForm #search,#jump #page{border-radius:24px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--control-bg);padding-inline:16px;min-height:46px;font-size:16px;color:var(--ink)}
 #panel #search::placeholder{color:var(--muted);opacity:.92}
-#panel #submitSearch,#jump .jumpRow button{min-height:46px;padding:0 18px;border-radius:24px;font-size:14px;font-weight:640}
+#panel #submitSearch,#jump .jumpRow button{min-height:46px;padding:0 18px;border-radius:24px;font-size:14px;font-weight:600}
 #panel #note{margin:10px 5px;line-height:1.4}
 #tocTools button,#recent button{border:0;border-radius:24px;background:var(--chip);color:var(--accent);box-shadow:none;font-size:13px}
 #panel #tocLocation{border-radius:14px;padding:10px 12px;max-height:64px;color:var(--muted);background:var(--control-bg)}
@@ -253,7 +255,7 @@ dialog .dialogtop #backJump:disabled{display:none}
  #book :is(header,footer) button:hover:not(:disabled),#book #parts button:hover,#book footer .toolbar #jumpOpen:hover,dialog button:hover:not(:disabled){background-color:var(--pressed);color:var(--accent)}
  #book header #toc:hover,#panel #submitSearch:hover,#jump .jumpRow button:hover{color:var(--on-primary);filter:brightness(1.08);background-color:var(--accent)}
 }
-#book button:active:not(:disabled),dialog button:active:not(:disabled){transform:scale(.955)}
+#book button:active:not(:disabled),dialog button:active:not(:disabled){transform:scale(.975)}
 @media(max-width:899px){
  #book header{gap:3px}
  #book header .heading{margin-inline:5px}
@@ -359,3 +361,44 @@ dialog .dialogtop #backJump:disabled{display:none}
  #layoutMode span{min-height:52px;flex-direction:row;gap:7px}
  #layoutMode svg{width:22px;height:20px}
 }
+
+/* The fading surface is independent of the scrollable stage, hit areas and bars. */
+.outgoing{position:absolute;z-index:3;overflow:hidden;contain:strict;pointer-events:none}
+.outgoing>div{position:absolute}
+.outgoing canvas{display:block;width:100%;height:100%}
+#book #viewport.loading .otherLinks a{pointer-events:none}
+#book #viewport #status.floating{animation:none}
+#book :is(button,input,kbd,#printed),dialog :is(button,input,summary,label,output){
+ font-family:var(--reader-font);font-optical-sizing:auto
+}
+#book header .heading h1,dialog .dialogtop strong{letter-spacing:-.018em}
+#book :is(#printed,#total,#zoomValue),dialog :is(.toc-page,output,#page){
+ font-variant-numeric:tabular-nums;letter-spacing:0
+}
+#book #zoomValue{font-size:11px;font-weight:600}
+#book #printed{font-weight:600}
+#book :is(#quickSearch,#full,#themeTop,#mark,#viewSettingsOpen,#next,#prev,#returnPage,#expandRail) svg{
+ width:23px;height:23px;stroke-width:var(--stroke)
+}
+#book header #toc svg{width:24px;height:24px}
+#book header #toc{font-weight:600;letter-spacing:0}
+#panel .tabs button,#viewSettings .presets button,#jump .jumpTypes button{font-weight:600}
+#entries .entry-row button+button{display:grid;place-items:center;padding:0;width:44px}
+#entries .entry-row button+button svg{width:20px;height:20px}
+#panel #entries .toc-go-title{letter-spacing:-.008em}
+#viewSettings .settings-section-title{letter-spacing:.015em}
+#book header .heading p{font-weight:400}
+#book #jumpOpen:active{background:var(--chip)}
+#book #rail #parts button{font-weight:500}
+#book #rail #parts button[aria-current]{font-weight:600}
+#book .toolbar #viewSettingsOpen[aria-expanded=true]{background:var(--soft);color:var(--on-soft)}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]{animation:reader-sheet .165s var(--ease) both}
+ dialog[open]::backdrop{animation:backdrop-in .15s linear both}
+ #viewSettings details[open]>:not(summary){animation:reader-reveal .16s var(--ease)}
+ #viewSettings #gutter:not([hidden]){animation:reader-reveal .15s var(--ease)}
+ #book :is(button,input),dialog :is(button,summary){transition:background-color .15s var(--ease),color .15s var(--ease),transform .13s var(--ease),border-radius .15s var(--ease)}
+ #book .toolbar button:active:not(:disabled),#book header button:active:not(:disabled){border-radius:20px}
+}
+@keyframes reader-sheet{from{opacity:.5;transform:translate3d(0,12px,0)}to{opacity:1;transform:none}}
+@keyframes reader-reveal{from{opacity:.25}to{opacity:1}}

@@ -42,13 +42,12 @@ patch('index.html',[
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-08')])
-patch('chunk-engine.js',[
- ('async function open(n){','async function open(n){stopWarm();if(active&&active.n!==n)direction=Math.sign(n-active.n);'),
- ("const key=[n,width,height,density]","const key=[n,width,height,density,cropped]"),
- ("const base=page.getViewport({scale:1});\n  const viewport=page.getViewport({scale:width*density/base.width});","const {viewport,w,h}=renderFrame(page,n,width*density);"),
- ("Math.ceil(viewport.width)","Math.ceil(w)"),("Math.ceil(viewport.height)","Math.ceil(h)"),
- ('window.aoNative={attach:',read('engine.js')+'\nwindow.aoNative={neighbor,warm,attach:')])
+ ('charnley-722-20261226','charnley-preview-09')])
+engine=out/'chunk-engine.js'
+core=engine.read_text()
+core=core[:core.index('function cancelRender()')]+core[core.index('async function dispose('):core.index('async function invalidate(')]
+core=core[:core.index('let surface=')]+core[core.index('const root='):]
+engine.write_text(core+read('engine.js'))
 file='reader-native.js'
 text=(out/file).read_text()
 text=text[:text.index(" const count=document.querySelector('.count');")]+text[text.index(" const before=controls;",text.index(" const count=document.querySelector('.count');")):]
@@ -102,8 +101,7 @@ patch(file,[
 patch('index.html',[('</form>', '</form><div id="recent" hidden></div>')])
 patch('chunk-engine.js',[
  ("return r.json()});","return r.json()}).catch(e=>{configPromise=null;throw e});"),
- ("  return pdf;\n});","  return pdf;\n}).catch(e=>{enginePromise=null;throw e});"),
- ("window.devicePixelRatio||1,3,", "window.devicePixelRatio||1,zoom>1.01?3:2,")])
+ ("  return pdf;\n});","  return pdf;\n}).catch(e=>{enginePromise=null;throw e});")])
 with (out/'style.css').open('a') as css:css.write('\n'+read('preview.css'))
 
 
@@ -143,4 +141,32 @@ document.addEventListener('visibilitychange',()=>{
  ("if(chosenLayout!==position?.layout||!position", "if(position?.width!==view.clientWidth||position?.height!==view.clientHeight||chosenLayout!==position?.layout||!position"),
  ("top:view.scrollTop,page:n,zoom,layout:chosenLayout","top:view.scrollTop,page:n,zoom,layout:chosenLayout,width:view.clientWidth,height:view.clientHeight"),
  ("if(e.key==='Escape'&&!panel.open&&document.body", "if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&document.body")
+])
+
+# Replace the legacy image loader, gesture rebound and per-page timing in the preview only.
+text=(out/file).read_text()
+def replace_block(start,end,body):
+    global text
+    i=text.index(start)
+    text=text[:i]+body+text[text.index(end,i+len(start)):]
+replace_block("function fit(){if(!m)return;const p=m.pages","async function links(","let fit,show;\n")
+replace_block("async function show(p){","function entry(","")
+replace_block("let touch=null;view.addEventListener","controls();json(","")
+replace_block("  let busy=false, lastVisible=0","// Shared touch recognizer.",read("turns.js"))
+replace_block("function settle(){","function tapZoom(", "")
+replace_block("  }else if(g.type==='swipe'&&!motion.matches){","function flush(){","  }\n}\n")
+text=text.replace("  window.aoNative.attach(surface);","").replace("settle();","").replace("paper.style.translate='';","")
+text=text.replace("if(!m||paper.hidden||!view.clientWidth", "if(view.dataset.preparing||!m||paper.hidden||!view.clientWidth")
+text=text.replace("if(!m||busy||paper.hidden){g=null;return}", "if(!m||paper.hidden){g=null;return}")
+text=text.replace("if(!g||busy)return;", "if(!g||busy&&g.type!=='swipe'&&g.type!=='pending')return;")
+text=text.replace("if(p.length>=2){e.preventDefault();pinch(...p)}", "if(p.length>=2){if(busy)return;e.preventDefault();pinch(...p)}")
+text=text.replace("if(g.type!=='pinch')pinch(...p);", "if(busy)return;if(g.type!=='pinch')pinch(...p);")
+text=text.replace("if(change&&target>=1&&target<=m.pages.length)show(target);", "if(change&&target!==n)show(target);")
+text=text.replace("if(!m||paper.hidden||!Number.isFinite(value))", "if(view.dataset.preparing||!m||paper.hidden||!Number.isFinite(value))")
+text=text.replace("x.textContent='×';", """x.innerHTML='<svg aria-hidden="true"><use href="#i-close"/></svg>';""")
+(out/file).write_text(text)
+
+patch(file,[
+ ("M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m6 0 4-1","M12 6.25C9 4.4 5.6 4 2.5 5v13.5c3.1-1 6.5-.6 9.5 1.25 3-1.85 6.4-2.25 9.5-1.25V5C18.4 4 15 4.4 12 6.25v13.5M6 9l2.5.6M18 9l-2.5.6"),
+ ("M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z","M7.5 3.25h9a2 2 0 0 1 2 2v15.5L12 16.8l-6.5 3.95V5.25a2 2 0 0 1 2-2Z")
 ])
