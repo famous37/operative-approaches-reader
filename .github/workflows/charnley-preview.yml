@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  geometry:
+  layout:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,4 +26,17 @@ jobs:
           echo 'c89b5c551b3302f0ee29ead6b5be5c9cf49361f2868cbd8576cae1ea46dbe3d5  book.zip' | sha256sum -c -
           mkdir -p dist
           unzip -q book.zip -d dist
-      - run: python charnley-preview/measure.py
+      - run: |
+          python - <<'PY'
+          import pymupdf as f,base64
+          for i in (17,18,33,87,208,236):
+              d=f.open('dist/charnley/chunks/%05d.pdf'%(((i-1)//32)*32+1))
+              p=d[(i-1)%32]
+              print('DETAIL',i,p.get_images()[:3],len(p.get_drawings()),str(p.get_image_info()[:1])[:330])
+              if i in [18,33,208]:
+                  print('PAGE',i,base64.b64encode(p.get_pixmap(matrix=f.Matrix(.74,.74),colorspace=f.csGRAY).tobytes('jpg',jpg_quality=60)).decode())
+                  for im in p.get_images()[:1]:
+                      pix=f.Pixmap(d,im[0]);pix=f.Pixmap(f.csGRAY,pix)
+                      pix.shrink(2)
+                      print('BG',i,base64.b64encode(pix.tobytes('jpg',jpg_quality=55)).decode())
+          PY
