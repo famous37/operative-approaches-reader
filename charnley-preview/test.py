@@ -12,13 +12,17 @@ def inspect_ui(key,selector=None):
     p.wait_for_timeout(340)
     if selector:
         assert p.locator(selector).evaluate("(el)=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth+1"), key
-    if key in ['reading','desktop']:return
+    if key=='reading':
+        inspect_ui('bar','header')
+        inspect_ui('bottom','footer')
+        return
+    if key=='desktop' or key.startswith('foot') and key not in ['foot3201','foot4120','foot8440']:return
     data=p.locator(selector).screenshot(type='jpeg',quality=85)
     print("UILOOK"+key,base64.b64encode(data).decode())
 def choose(layout):
     p.evaluate('revealBars()')
     p.click('#viewSettingsOpen')
-    p.select_option('#layoutMode',layout)
+    p.check('#layoutMode input[value="'+layout+'"]')
     p.click('#viewSettingsClose')
     p.wait_for_timeout(350)
 def search(q):
@@ -157,7 +161,7 @@ with sync_playwright() as pw:
         p.click('#viewSettingsOpen')
         if w==390:snap('settings')
         inspect_ui('main'+str(w),'#viewSettings')
-        assert p.evaluate("getComputedStyle($('viewSettings')).backdropFilter==='none'")
+        assert p.evaluate("getComputedStyle($('viewSettings')).backdropFilter.includes('blur(')")
         p.click('#filters summary')
         p.click('[data-preset="text"]')
         assert p.evaluate("$('adjust-contrast').style.getPropertyValue('--level')==='50%'")
@@ -251,6 +255,72 @@ with sync_playwright() as pw:
             inspect_ui('panel'+str(ww),'#viewSettings')
             p.click('#viewSettingsClose')
     assert not errors,errors
+    p.close()
+    p=browser.new_page(viewport=dict(width=390,height=844),has_touch=True,is_mobile=True,device_scale_factor=1)
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.set_default_timeout(10000)
+    p.goto(url+'#p=17')
+    ready(17)
+    def check_gap(expected):
+        p.wait_for_selector('[data-rendered="18"]')
+        state=p.evaluate("""()=>{
+           const a=paper.getBoundingClientRect(),b=stage.querySelector('.neighbor').getBoundingClientRect();
+           return [n,b.left-a.right,b.top-a.top,b.height-a.height,+$('spreadGap').value,
+               getComputedStyle($('pageSurface')).boxShadow,stage.classList.contains('joined')];
+        }""")
+        print("SPREAD",expected,state)
+        assert state==[17,expected,0,0,expected,'none',expected==0]
+    choose('spread')
+    check_gap(2)
+    p.evaluate("revealBars()")
+    p.click('#viewSettingsOpen')
+    inspect_ui('spreadGap','#viewSettings')
+    p.focus('#spreadGap')
+    p.keyboard.press('End')
+    check_gap(20)
+    p.keyboard.press('ArrowLeft')
+    check_gap(19)
+    p.click('#flushPages')
+    check_gap(0)
+    p.click('#flushPages')
+    check_gap(19)
+    p.click('#flushPages')
+    p.click('#viewSettingsClose')
+    p.reload()
+    ready(17)
+    check_gap(0)
+    p.evaluate('revealBars()')
+    inspect_ui('spreadBar','footer')
+    p.click('#viewSettingsOpen')
+    inspect_ui('joined','#viewSettings')
+    p.click('#viewSettingsClose')
+    for ww,hh in [(320,610),(844,390),(768,1024),(1280,840),(390,844)]:
+        p.set_viewport_size(dict(width=ww,height=hh))
+        p.wait_for_timeout(410)
+        check_gap(0)
+        assert p.evaluate("view.scrollWidth<=view.clientWidth+1")
+    p.evaluate("""()=>{const r=stage.querySelector('.neighbor').getBoundingClientRect();zoomAt(2,r.x+r.width*.5,r.y+r.height*.5)}""")
+    p.wait_for_timeout(420)
+    check_gap(0)
+    assert p.evaluate("view.scrollLeft>view.clientWidth*.75")
+    p.evaluate('revealBars()')
+    inspect_ui('glass','footer')
+    p.evaluate("zoom=1;fit();centerPageStart()")
+    p.wait_for_timeout(450)
+    p.evaluate('hideBars(true)')
+    p.wait_for_timeout(350)
+    data=p.screenshot(type='jpeg',quality=90,clip=dict(x=100,y=345,width=190,height=150))
+    print("UILOOKseam",base64.b64encode(data).decode())
+    p.keyboard.press('ArrowRight')
+    ready(19)
+    p.wait_for_selector('[data-rendered="20"]')
+    p.evaluate("show(293)")
+    ready(293)
+    assert p.evaluate("!stage.querySelector('.neighbor')&&!stage.classList.contains('joined')")
+    choose('single')
+    assert p.evaluate("$('gutter').hidden")
+    assert not errors,errors
+    print("Joined spread, zoom, rotation, paging and persistence passed")
     p.close()
     browser.close()
 print('All preview checks passed.')

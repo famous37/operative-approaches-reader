@@ -1,30 +1,45 @@
-/* Material 3 tonal surfaces. Only the reader chrome is themed. */
+/* Material controls on translucent tonal surfaces. No glass filters on page pixels. */
 body{
  font-family:Roboto,"Noto Sans",system-ui,sans-serif;
- --ink:#151d21;--muted:#424f56;--accent:#005f78;--on-primary:white;--surface:#edf3f7;--stage-bg:#e2e9ee;
- --panelTint:#fbfdff;--chip:#dce8ee;--control-bg:#dfe9ef;--pressed:#c8e1ec;
- --line:#c7d2d9;--soft:#c2eaff;--on-soft:#003a4d;--railTrack:#c1dce7;
- --fill:#006985;--off:#dce4e9;--outline:#66757d;--secondary:#e3dfff;--on-secondary:#464365;
- --shadow:0 2px 10px #0c244627;
+ --ink:#0f2534;--muted:#40596c;--accent:#005e86;--on-primary:#fff;--surface:#edf6fc;--stage-bg:#e0ebf4;
+ --panelTint:#ffffffa8;--chip:#d4e7f4b8;--control-bg:#cbdeed88;--pressed:#bbdceb;
+ --line:#264e6d24;--soft:#b9e6ff;--on-soft:#073e5f;--railTrack:#41668147;
+ --fill:#006490;--off:#d8e5f0;--outline:#5c7385;--secondary:#d0e9f9;--on-secondary:#114d70;
+ --tint:rgba(239,248,255,.76);--sheet:rgba(234,244,251,.85);--rim:#fff9;--lip:#ffffffe0;
+ --shine:linear-gradient(130deg,#fff7,transparent 52%,#bcdfff22);
+ --wash:radial-gradient(ellipse at top left,#b3e3ff8c,transparent 63%),radial-gradient(ellipse at bottom right,#a5bfee6b,transparent 60%);
+ --lift:0 4px 18px #0a345317,0 1px 3px #00264210;--shadow:0 2px 10px #0c244627;
+ --ease:cubic-bezier(.2,0,0,1);
 }
 body.dark{
- --ink:#e4ebef;--muted:#bcc9d0;--accent:#8bd5f6;--on-primary:#003546;--surface:#1b2125;--stage-bg:#0e1316;
- --panelTint:#262e33;--chip:#303b41;--control-bg:#323c41;--pressed:#384c56;
- --line:#424d54;--soft:#144e65;--on-soft:#c4eaff;--railTrack:#46565f;
- --fill:#8bd5f6;--off:#30393e;--outline:#929fa6;--secondary:#464364;--on-secondary:#e4dfff;
- --shadow:0 4px 15px #0004;
+ --ink:#f1f7ff;--muted:#c1d2e1;--accent:#93d6ff;--on-primary:#00344e;--surface:#172532;--stage-bg:#0b131c;
+ --panelTint:#c6e3ff10;--chip:#badbff1c;--control-bg:#000e1e38;--pressed:#3a5268;
+ --line:#d6eaff22;--soft:#255471;--on-soft:#d4efff;--railTrack:#ccdeff42;
+ --fill:#8bd5ff;--off:#253544;--outline:#a9bdce;--secondary:#b8dbfc20;--on-secondary:#e3f1ff;
+ --tint:rgba(10,25,42,.75);--sheet:rgba(12,26,42,.81);--rim:#d6ecff28;--lip:#dff4ff35;
+ --shine:linear-gradient(125deg,#d8ecff12,transparent 45%,#99bbff0b);
+ --wash:radial-gradient(ellipse at 0 0,#1c577d66,transparent 58%),radial-gradient(ellipse at 97% 100%,#25488952,transparent 60%);
+ --lift:0 6px 24px #0003,0 1px 4px #0002;--shadow:0 4px 15px #0004;
 }
-#book #workspace{background:var(--stage-bg)}
+#book #workspace{background:var(--wash),var(--stage-bg)}
 #book #viewport{background:transparent;overflow-anchor:none}
 #book header,#book footer,#book #rail,dialog:is(#panel,#jump,#viewSettings){
- color:var(--ink);background:var(--surface);border:0;box-shadow:none;
+ color:var(--ink);background:var(--surface);border:0;
+ box-shadow:inset 0 0 0 1px var(--rim),inset 0 1px 0 var(--lip),var(--lift);
  -webkit-backdrop-filter:none;backdrop-filter:none
+}
+@supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+ #book header,#book footer,#book #rail,dialog:is(#panel,#jump,#viewSettings){
+  background:var(--shine),var(--tint);
+  -webkit-backdrop-filter:blur(20px) saturate(145%);backdrop-filter:blur(20px) saturate(145%)
+ }
+ dialog:is(#panel,#jump,#viewSettings){background-color:var(--sheet);-webkit-backdrop-filter:blur(28px) saturate(145%);backdrop-filter:blur(28px) saturate(145%)}
 }
 #book header,#book footer{border-radius:22px;padding:7px}
 
 #book header{gap:8px}
 #book header .heading{min-width:0;margin:0 5px}
-#book header h1{font-weight:650;line-height:1.22;letter-spacing:-.025em}
+#book header h1{font-weight:620;line-height:1.25;letter-spacing:-.015em}
 #book header .heading p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:450;margin-top:3px}
 #book button,dialog button{touch-action:manipulation;transition:transform .16s var(--ease),background-color .18s,color .18s}
 #book button svg,dialog button svg{stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
@@ -33,10 +48,10 @@ body.dark{
  background:var(--chip);box-shadow:none;border:0;color:var(--ink);border-radius:99px
 }
 #book header #toc,#panel #submitSearch,#jump .jumpRow button{
- background:var(--accent);color:var(--on-primary);border:0;box-shadow:none
+ background:linear-gradient(145deg,#ffffff20,transparent 80%),var(--accent);color:var(--on-primary);border:0;box-shadow:inset 0 1px 0 #ffffff40,0 2px 6px #031e3314
 }
 #book header #toc{border-radius:16px}
-#book footer .toolbar :is(#prev,#next){background:var(--soft);color:var(--on-soft);border-radius:16px}
+#book footer .toolbar :is(#prev,#next){background:var(--shine),var(--soft);color:var(--on-soft);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line)}
 #book footer .toolbar #returnPage{background:none;color:var(--muted)}
 #book header #toc svg{width:23px;height:23px}
 #book header #quickSearch{color:var(--muted);background-color:var(--control-bg);box-shadow:inset 0 0 0 1px var(--line)}
@@ -63,7 +78,7 @@ body.dark{
 #book #zoomControls{background:var(--chip);border-radius:16px;padding:0 2px}
 #book #zoomControls:before,#book #zoomControls:after{display:none}
 #book #zoomControls #fit{color:var(--on-soft);background:var(--soft);border-radius:13px}
-#book .toolbar #viewSettingsOpen{color:var(--on-secondary);background:var(--secondary);border-radius:16px}
+#book .toolbar #viewSettingsOpen{color:var(--on-secondary);background:var(--secondary);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line)}
 
 #book .toolbar :is(#prev,#next) svg{width:22px;height:22px;stroke-width:2.3}
 #book footer .toolbar #mark{color:var(--ink)}
@@ -76,7 +91,7 @@ body.dark{
 #book #progress::-moz-range-progress{background:var(--fill);height:6px}
 #book #progress::-moz-range-thumb{height:16px;width:5px;background:var(--fill);border-radius:3px;box-shadow:0 0 0 3px var(--surface);border:0}
 
-#book #pageHint,#book #status{border-radius:18px;color:var(--ink);background:var(--surface);box-shadow:none,var(--lift)}
+#book #pageHint,#book #status{border-radius:18px;color:var(--ink);background:var(--surface);box-shadow:var(--lift)}
 #book #rail{
  width:calc(var(--rail) - var(--gap));margin:calc(var(--head) + max(var(--gap),env(safe-area-inset-top)) + 12px) 0 max(var(--gap),env(safe-area-inset-bottom)) var(--gap);
  padding:9px 10px 13px;border-radius:28px;scrollbar-color:var(--railTrack) transparent
@@ -94,10 +109,10 @@ body.dark{
 #book #parts button span{font-variant-numeric:tabular-nums}
 #book #rail #allMarks{background:var(--panelTint);box-shadow:none;border-radius:26px;padding-inline:16px}
 /* Floating sheets */
-dialog:is(#panel,#viewSettings,#jump){border-radius:32px;padding:12px 16px 16px;max-height:calc(100dvh - 28px);box-shadow:0 10px 32px #0003;overflow:hidden}
-dialog:is(#panel,#viewSettings,#jump)::backdrop{background:#0007;backdrop-filter:none;-webkit-backdrop-filter:none}
+dialog:is(#panel,#viewSettings,#jump){border-radius:32px;padding:12px 16px 16px;max-height:calc(100dvh - 28px);box-shadow:inset 0 0 0 1px var(--rim),inset 0 1px 0 var(--lip),0 10px 32px #0003;overflow:hidden}
+dialog:is(#panel,#viewSettings,#jump)::backdrop{background:#04122557;backdrop-filter:none;-webkit-backdrop-filter:none}
 dialog:is(#panel,#viewSettings,#jump) .dialogtop{flex:none;padding:0 0 9px 5px;border:0;min-height:50px}
-dialog .dialogtop strong{font-size:21px;line-height:1.2;letter-spacing:-.015em;font-weight:500}
+dialog .dialogtop strong{font-size:20px;line-height:1.25;letter-spacing:-.02em;font-weight:600}
 dialog .dialogtop :is(#close,#viewSettingsClose,#jumpClose){position:relative;background:none!important;box-shadow:none!important}
 dialog .dialogtop :is(#close,#viewSettingsClose,#jumpClose)::before{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--chip);box-shadow:none}
 dialog .dialogtop :is(#close,#viewSettingsClose,#jumpClose) svg{position:relative;width:19px;height:19px;stroke-width:2.35}
@@ -106,14 +121,14 @@ dialog .dialogtop #backJump:disabled{display:none}
 #viewSettings .settings-content,#panel #entries{scrollbar-width:thin;scrollbar-color:var(--railTrack) transparent}
 #viewSettings .settings-content{padding:1px 1px 2px}
 #viewSettings .prefs,#viewSettings details,#viewSettings #zoomDock .zoom-group{
- background:var(--panelTint);border:0;box-shadow:none;border-radius:20px
+ background:var(--panelTint);border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:20px
 }
-#viewSettings .prefs{display:grid;gap:3px;background:none;padding:0}
+#viewSettings .prefs{display:grid;gap:3px;background:none;box-shadow:none;padding:0}
 #viewSettings .prefs label,#viewSettings details summary{
  display:flex;align-items:center;justify-content:flex-start;gap:13px;cursor:pointer;
- color:var(--ink);font-size:15px;font-weight:500;line-height:1.35;min-height:56px;position:relative
+ color:var(--ink);font-size:15px;font-weight:500;line-height:1.35;min-height:54px;position:relative
 }
-#viewSettings .prefs label{padding:7px 14px;background:var(--panelTint);border-radius:5px}
+#viewSettings .prefs label{padding:7px 14px;background:var(--panelTint);border-radius:6px}
 #viewSettings .prefs label:first-child{border-radius:20px 20px 5px 5px}
 #viewSettings .prefs label:last-child{border-radius:5px 5px 20px 20px}
 .settingGlyph{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -135,13 +150,36 @@ dialog .dialogtop #backJump:disabled{display:none}
 }
 #viewSettings .prefs input:focus-visible{outline-offset:3px}
 
-.layoutPicker{display:flex;position:relative;align-items:center;margin-left:auto;max-width:60%}
-.layoutPicker svg{position:absolute;right:0;pointer-events:none;width:16px;color:var(--muted);stroke-width:2}
-#layoutMode{appearance:none;-webkit-appearance:none;min-width:0;width:auto;padding:9px 19px 9px 0;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;text-align:right;text-align-last:right;cursor:pointer}
-#layoutMode option{color:var(--ink);background:var(--surface)}
-#layoutMode option:disabled{color:var(--muted)}
-#viewSettings .settings-section-title{font-size:12px;font-weight:570;color:var(--accent);margin:16px 0 8px 14px}
-#viewSettings #zoomDock .zoom-group{padding:0;border-radius:20px;gap:3px;background:none}
+/* Three native radio controls. The active layout is visible at a glance. */
+#layoutMode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#layoutMode label{display:block;position:relative;cursor:pointer;min-width:0}
+#layoutMode input{appearance:none;opacity:0;margin:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#layoutMode span{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;
+ min-height:66px;padding:7px 2px;color:var(--ink);font-size:13px;font-weight:500;
+ border-radius:7px;background:var(--panelTint);box-shadow:inset 0 0 0 1px var(--line)
+}
+#layoutMode svg{width:28px;height:24px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#layoutMode label:first-child span{border-radius:20px 7px 7px 20px}
+#layoutMode label:last-child span{border-radius:7px 20px 20px 7px}
+#layoutMode input:checked+span{border-radius:20px;color:var(--on-primary);background:var(--accent);font-weight:600;box-shadow:inset 0 1px 0 #fff4}
+#layoutMode input:focus-visible+span{outline:2px solid var(--ink);outline-offset:-4px}
+#layoutMode input:active+span{transform:scale(.97)}
+@media(hover:hover){#layoutMode input:not(:checked):hover+span{background:var(--pressed)}}
+@media(prefers-reduced-motion:no-preference){
+ #layoutMode span{transition:background-color .18s var(--ease),border-radius .2s var(--ease),transform .15s}
+}
+@media(max-width:359px){#layoutMode span{font-size:12px;min-height:60px}}
+#gutter{background:var(--panelTint);border-radius:18px;margin-top:5px;padding:13px 14px 7px;box-shadow:inset 0 0 0 1px var(--line)}
+#gutter label{font-size:14px;font-weight:500}
+#gapValue{white-space:nowrap;font-weight:600}
+.gapRow{display:flex;align-items:center;gap:14px;margin-top:4px}
+#flushPages{width:44px;min-height:40px;border-radius:14px;color:var(--accent);background:var(--chip)}
+#flushPages svg{width:25px;height:23px}
+#flushPages.joined{color:var(--on-primary);background:var(--accent)}
+#viewSettings #spreadGap{flex:1;min-width:0;height:42px}
+#viewSettings .settings-section-title{font-size:13px;font-weight:600;color:var(--accent);margin:15px 0 8px 10px}
+#viewSettings #zoomDock .zoom-group{padding:0;border-radius:20px;gap:3px;background:none;box-shadow:none}
 #zoomDock button{background:var(--chip);border-radius:5px;min-width:0;min-height:48px}
 #zoomDock #minus{border-radius:24px 5px 5px 24px}
 #zoomDock #plus{border-radius:5px 24px 24px 5px}
@@ -179,14 +217,14 @@ dialog .dialogtop #backJump:disabled{display:none}
 .adjust-label label{display:flex;align-items:center;gap:8px;color:var(--ink)}
 .adjust-label .settingGlyph{color:var(--muted);width:17px;height:17px}
 .adjust-label output{color:var(--accent);font-variant-numeric:tabular-nums;font-size:13px}
-#viewSettings .adjust-row input{
+#viewSettings :is(.adjust-row,.gapRow) input{
  --track:linear-gradient(to right,var(--fill) var(--level),var(--railTrack) var(--level));
  appearance:none;-webkit-appearance:none;width:100%;height:36px;margin:0;cursor:pointer;background:transparent;border:0;padding:0;touch-action:pan-y
 }
-.adjust-row input::-webkit-slider-runnable-track{height:10px;border:0;border-radius:6px;background:var(--track)}
-.adjust-row input::-moz-range-track{height:10px;border:0;border-radius:6px;background:var(--track)}
-.adjust-row input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:5px;height:28px;margin-top:-9px;border-radius:3px;background:var(--fill);border:none;box-shadow:0 0 0 4px var(--panelTint)}
-.adjust-row input::-moz-range-thumb{width:5px;height:28px;border-radius:3px;background:var(--fill);border:none;box-shadow:0 0 0 4px var(--panelTint)}
+:is(.adjust-row,.gapRow) input::-webkit-slider-runnable-track{height:10px;border:0;border-radius:6px;background:var(--track)}
+:is(.adjust-row,.gapRow) input::-moz-range-track{height:10px;border:0;border-radius:6px;background:var(--track)}
+:is(.adjust-row,.gapRow) input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:5px;height:28px;margin-top:-9px;border-radius:3px;background:var(--fill);border:none;box-shadow:0 0 0 3px var(--surface)}
+:is(.adjust-row,.gapRow) input::-moz-range-thumb{width:5px;height:28px;border-radius:3px;background:var(--fill);border:none;box-shadow:0 0 0 3px var(--surface)}
 
 #panel #searchForm{margin:12px 0 0;gap:8px}
 #panel #searchForm #search,#jump #page{border-radius:24px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--control-bg);padding-inline:16px;min-height:46px;font-size:16px;color:var(--ink)}
@@ -222,7 +260,7 @@ dialog .dialogtop #backJump:disabled{display:none}
  #book header .heading h1{font-size:clamp(12px,3.48vw,15px);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  #book header .heading p{font-size:11.5px;margin-top:2px}
  #book header #quickSearch{color:var(--ink);background:none;box-shadow:none}
- #book header,#book footer{border-radius:22px}
+ #book header,#book footer{border-radius:24px}
  #book footer .nav-group{gap:2px}
  #book footer .toolbar #jumpOpen{padding-inline:2px}
 }
@@ -257,8 +295,8 @@ dialog .dialogtop #backJump:disabled{display:none}
 
  #viewSettings details summary{padding:0 10px}
  #viewSettings .presets{margin-inline:6px}
- #viewSettings .presets button,#layoutMode{font-size:12px}
- .symbolTile{width:21px}
+ #viewSettings .presets button{font-size:12px}
+ .symbolTile{width:24px}
  .dialogactions{gap:1px}
  dialog .dialogtop strong{font-size:17px}
  #panel #searchForm #search{padding-inline:11px}
@@ -293,7 +331,7 @@ dialog .dialogtop #backJump:disabled{display:none}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
  #book header,#book footer,#book #rail,dialog:is(#panel,#viewSettings,#jump){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
-@media(forced-colors:active){#viewSettings .prefs input,.adjust-row input{appearance:auto!important}#viewSettings .prefs input:before,#viewSettings .prefs input:after{display:none}}
+@media(forced-colors:active){#viewSettings .prefs input,.adjust-row input,#spreadGap{appearance:auto!important}#layoutMode input:checked+span{outline:2px solid Highlight;outline-offset:-3px}#viewSettings .prefs input:before,#viewSettings .prefs input:after{display:none}}
 
 #hits,.otherLinks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #hits{z-index:2}
@@ -304,3 +342,20 @@ dialog .dialogtop #backJump:disabled{display:none}
 .otherLinks a{display:block;position:absolute;pointer-events:auto}
 .otherLinks a:hover,.otherLinks a:focus-visible{outline:2px solid var(--accent)}
 .neighbor button{width:auto;background:var(--surface);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+
+
+/* Paired sheets share one edge. Avoid the old double shadow between them. */
+#stage.paired :is(#paper,#sheet,#pageSurface,.neighbor){border-radius:0;box-shadow:none}
+#stage.paired .neighbor{background:#fff}
+#stage.joined .neighbor:before{content:"";position:absolute;inset:0 auto 0 -1px;width:2px;background:#fff;pointer-events:none;z-index:-1}
+#book header .heading p{color:var(--muted)}
+#book header #full,#book footer .toolbar #mark{color:var(--ink)}
+#book footer .toolbar #mark[aria-pressed=true]{color:var(--accent);border-radius:16px}
+#book #progress::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--surface)}
+#book #progress::-moz-range-thumb{box-shadow:0 0 0 2px var(--surface)}
+#book #pageHint{box-shadow:var(--lift)}
+@media(max-height:480px){
+ #viewSettings .prefs label,#viewSettings details summary{min-height:48px}
+ #layoutMode span{min-height:52px;flex-direction:row;gap:7px}
+ #layoutMode svg{width:22px;height:20px}
+}

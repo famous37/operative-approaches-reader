@@ -20,13 +20,13 @@ function setupPages(){
 function storePosition(){
   if(!m||paper.hidden||view.hasAttribute('aria-busy')||!view.clientWidth||!view.clientHeight||!fitted||fitted.n!==n)return;
   const w=view.clientWidth,h=view.clientHeight;
-  save('fullPagePosition',{p:n,cropped,z:zoom,mode:fitMode,w,h,layout:modeChoice.value,left:view.scrollLeft,top:view.scrollTop,a:readAnchor(w/2,h/2)});
+  save('fullPagePosition',{p:n,cropped,z:zoom,mode:fitMode,w,h,layout:chosenLayout,left:view.scrollLeft,top:view.scrollTop,a:readAnchor(w/2,h/2)});
 }
 function queuePosition(){clearTimeout(positionTimer);positionTimer=setTimeout(storePosition,140)}
 function positionOnOpen(tracking){
   const saved=resume;resume=null;
   if(saved?.p===n&&saved.a&&Number.isFinite(saved.a.fx)&&Number.isFinite(saved.a.fy)){
-    if(saved.layout===modeChoice.value&&saved.w===view.clientWidth&&saved.h===view.clientHeight)view.scrollTo(saved.left,saved.top);
+    if(saved.layout===chosenLayout&&saved.w===view.clientWidth&&saved.h===view.clientHeight)view.scrollTo(saved.left,saved.top);
     else restoreAnchor(saved.a,view.clientWidth/2,view.clientHeight/2);
   }else if(!tracking)centerPageStart();
   const current=document.querySelector('#parts [aria-current]');
@@ -44,12 +44,13 @@ themeSwitch.onchange=()=>$('theme').click();
 $('pinBars').checked=read('pinBars',false);
 $('pinBars').onchange=()=>{save('pinBars',$('pinBars').checked);revealBars();waitForReading()};
 function updateCounter(){
- const label=pageName(n);
+ const right=spread()&&m.pages[n]?pageName(n+1):'';
+ const label=pageName(n)+(right.startsWith('с. ')&&pageName(n).startsWith('с. ')?'–'+right.slice(3):'');
  $('printed').textContent=label;
  $('jumpOpen').title=label+' · Перейти до сторінки';
  $('currentLabel').textContent=label;
- $('currentLabel').hidden=/^с\. \d+[aа]?$/iu.test(label);
- $('total').textContent='Арк. '+n+' / '+m.pages.length;
+ $('currentLabel').hidden=/^с\. \d+[aа]?(–\d+[aа]?)?$/iu.test(label);
+ $('total').textContent=(right?n+'–'+(n+1):'Арк. '+n)+' / '+m.pages.length;
  $('jumpOpen').ariaLabel=label+', аркуш '+n+' із '+m.pages.length+'. Перейти до сторінки';
 }
 {
@@ -92,7 +93,8 @@ function updateCounter(){
 
 trimSwitch.onchange=()=>{
   if(!m||paper.hidden||view.hasAttribute('aria-busy')){trimSwitch.checked=cropped;return}
-  const old=pageFrames[n-1],anchor=readAnchor(view.clientWidth/2,view.clientHeight/2);
+  const anchor=readAnchor(view.clientWidth/2,view.clientHeight/2);
+  const old=pageFrames[n-1];
   const x=old.x+anchor.fx*old.width,y=old.y+anchor.fy*old.height;
   cropped=trimSwitch.checked;
   save('cropOptIn',cropped);
@@ -101,6 +103,7 @@ trimSwitch.onchange=()=>{
   stage.querySelectorAll('.neighbor').forEach(el=>el.remove());
   fit();
   if(zoom===1&&!flowing())centerPageStart();
+  else if(anchor.paired)restoreAnchor(anchor,view.clientWidth/2,view.clientHeight/2);
   else restoreAnchor({fx:(x-now.x)/now.width,fy:(y-now.y)/now.height},view.clientWidth/2,view.clientHeight/2);
   links(n,seq);paintHits();storePosition();
 };

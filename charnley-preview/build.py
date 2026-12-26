@@ -20,7 +20,19 @@ def patch(file,changes):
         assert a in text,(file,a)
         text=text.replace(a,b)
     (out/file).write_text(text)
-prefs='<div class="prefs"><label>Темна тема<input type="checkbox" role="switch" id="darkTheme"></label><label>Обрізати білі поля<input type="checkbox" role="switch" id="trimMargins" autocomplete="off"></label><label>Закріпити панелі<input type="checkbox" role="switch" id="pinBars"></label><label>Перегляд<select id="layoutMode"><option value="single">Одна сторінка</option><option value="scroll">Вертикально</option><option value="spread">Розворот</option></select></label></div>'
+prefs='<div class="prefs"><label>Темна тема<input type="checkbox" role="switch" id="darkTheme"></label><label>Обрізати білі поля<input type="checkbox" role="switch" id="trimMargins" autocomplete="off"></label><label>Закріпити панелі<input type="checkbox" role="switch" id="pinBars"></label></div>'
+prefs+='''
+<div class="settings-section-title" id="layoutTitle">Перегляд</div>
+<div id="layoutMode" role="radiogroup" aria-labelledby="layoutTitle">
+ <label><input name="layout" type="radio" value="single" autocomplete="off"><span><svg viewBox="0 0 28 24" aria-hidden="true"><rect x="6.5" y="2.5" width="15" height="19" rx="2.3"/><path d="M10.5 8h7m-7 4h7m-7 4h4"/></svg>Сторінка</span></label>
+ <label><input name="layout" type="radio" value="spread" autocomplete="off"><span><svg viewBox="0 0 28 24" aria-hidden="true"><rect x="2" y="4" width="10" height="16" rx="1.8"/><rect x="16" y="4" width="10" height="16" rx="1.8"/><path d="M5.5 9h3m-3 4h3m11-4h3m-3 4h3"/></svg>Розворот</span></label>
+ <label><input name="layout" type="radio" value="scroll" autocomplete="off"><span><svg viewBox="0 0 28 24" aria-hidden="true"><path d="M6 2v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2M6 22v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7M10 5h8m-8 12h8m-8 4h5"/></svg>Стрічка</span></label>
+</div>
+<div id="gutter" hidden>
+ <div class="adjust-label"><label for="spreadGap">Проміжок між сторінками</label><output id="gapValue" for="spreadGap"></output></div>
+ <div class="gapRow"><button type="button" id="flushPages" aria-label="З’єднати сторінки впритул" title="З’єднати сторінки впритул"><svg viewBox="0 0 28 24" aria-hidden="true"><rect x="3" y="4" width="22" height="16" rx="2"/><path d="M14 4v16M6 12h5m-2-2 2 2-2 2m13-2h-5m2-2-2 2 2 2"/></svg></button>
+ <input id="spreadGap" type="range" min="0" max="20" step="1" value="2" autocomplete="off"></div>
+</div>'''
 patch('index.html',[
  ('<span id="printed"></span><div class="count"><input id="page" type="number" min="1" value="1" inputmode="numeric" aria-label="Номер сторінки"><span id="total">/ —</span></div>', '<button class="count" id="jumpOpen" disabled aria-haspopup="dialog" title="Перейти до сторінки"><span id="printed"></span><span id="total"></span></button>'),
  ('</body>',read('jump.html')+'</body>'),
@@ -30,7 +42,7 @@ patch('index.html',[
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-07')])
+ ('charnley-722-20261226','charnley-preview-08')])
 patch('chunk-engine.js',[
  ('async function open(n){','async function open(n){stopWarm();if(active&&active.n!==n)direction=Math.sign(n-active.n);'),
  ("const key=[n,width,height,density]","const key=[n,width,height,density,cropped]"),
@@ -80,8 +92,8 @@ patch(file,[
  ('const previous=lastVisible;', 'const previous=lastVisible,tracking=following;'),
  ('positionOnOpen();','positionOnOpen(tracking);'),
  ("if(!flowing()&&!motion.matches&&typeof paper.animate","if(!flowing()&&!previous&&!motion.matches&&typeof paper.animate"),
- ("    if(!position||position.page", "    if(modeChoice.value!==position?.layout||!position||position.page"),
- ("top:view.scrollTop,page:n,zoom", "top:view.scrollTop,page:n,zoom,layout:modeChoice.value"),
+ ("    if(!position||position.page", "    if(chosenLayout!==position?.layout||!position||position.page"),
+ ("top:view.scrollTop,page:n,zoom", "top:view.scrollTop,page:n,zoom,layout:chosenLayout"),
  ("F вмикає режим читання, / відкриває пошук.","F вмикає режим читання, Esc повертає панелі. Пробіл показує або приховує панелі, Ctrl + F відкриває пошук, B додає або знімає закладку."),
  ("$('search').value='';list()", "$('search').value='';list();recentQueries()"),
  ("$('search').oninput=()=>{", "$('search').oninput=()=>{recentQueries();"),
@@ -97,6 +109,14 @@ with (out/'style.css').open('a') as css:css.write('\n'+read('preview.css'))
 
 # One scheduled resize per frame, shared by mobile browser chrome, bars and the viewport.
 patch(file,[
+ ("const b=paper.getBoundingClientRect(),r=view.getBoundingClientRect();\n  return {fx:", """const b=anchorBox(),r=view.getBoundingClientRect();
+  return {paired:!!b.paired,fx:"""),
+ ("const b=paper.getBoundingClientRect(),r=view.getBoundingClientRect();\n  view.scrollLeft+=", """const b=anchorBox(a.paired),r=view.getBoundingClientRect();
+  view.scrollLeft+="""),
+ ("paper.style.translate=(edge?10:48)", "if(spread())return;paper.style.translate=(edge?10:48)"),
+ ("if(!flowing()&&!previous", "if(!spread()&&!flowing()&&!previous"),
+ ("$('trimMargins').addEventListener('change',()=>queueMicrotask(()=>rememberPosition()));", """$('trimMargins').addEventListener('change',()=>queueMicrotask(()=>rememberPosition()));
+  $('gutter').addEventListener('gapchange',()=>rememberPosition());"""),
  ("||'с. '+label;", "||(/^\\d+[aа]?$/iu.test(label)?'с. '+label:label);"),
  ("window.addEventListener('resize',fit);",""),
  ("controls();window.addEventListener('resize',()=>requestAnimationFrame(fit));","controls();"),
@@ -120,7 +140,7 @@ document.addEventListener('visibilitychange',()=>{
  (";document.addEventListener('keydown',e=>{return});",";"),
  ("$('mark').title=marks.includes(n)?'Прибрати закладку':'Додати закладку';","$('mark').title=marks.includes(n)?'Прибрати закладку':'Додати закладку';$('mark').setAttribute('aria-label',$('mark').title);"),
  ("const a=e.target.closest('#links a[href^=\"#p=\"]');","const a=e.target.closest('#links a[href^=\"#p=\"],.otherLinks a[href^=\"#p=\"]');"),
- ("if(modeChoice.value!==position?.layout||!position", "if(position?.width!==view.clientWidth||position?.height!==view.clientHeight||modeChoice.value!==position?.layout||!position"),
- ("top:view.scrollTop,page:n,zoom,layout:modeChoice.value","top:view.scrollTop,page:n,zoom,layout:modeChoice.value,width:view.clientWidth,height:view.clientHeight"),
+ ("if(chosenLayout!==position?.layout||!position", "if(position?.width!==view.clientWidth||position?.height!==view.clientHeight||chosenLayout!==position?.layout||!position"),
+ ("top:view.scrollTop,page:n,zoom,layout:chosenLayout","top:view.scrollTop,page:n,zoom,layout:chosenLayout,width:view.clientWidth,height:view.clientHeight"),
  ("if(e.key==='Escape'&&!panel.open&&document.body", "if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&document.body")
 ])
