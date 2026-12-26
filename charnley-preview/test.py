@@ -8,6 +8,10 @@ def snap(key):
     p.wait_for_timeout(320)
     print('CHECK',key,p.evaluate("[n,innerWidth,view.clientWidth,view.scrollWidth]"))
     assert p.evaluate("['header','footer'].every(key=>{const el=document.querySelector(key);return el.getBoundingClientRect().right<=innerWidth+1})")
+def inspect_ui(key,selector=None):
+    p.wait_for_timeout(340)
+    data=(p.locator(selector) if selector else p).screenshot(type='jpeg',quality=81)
+    print("UILOOK"+key,base64.b64encode(data).decode())
 def choose(layout):
     p.evaluate('revealBars()')
     p.click('#viewSettingsOpen')
@@ -74,9 +78,16 @@ with sync_playwright() as pw:
         ready(208)
         assert not p.is_checked('#trimMargins')
         print('Crop opt-in, persistence and full restoration passed',w)
+        if w==390:
+            inspect_ui('reading')
+            p.click('#toc')
+            inspect_ui('toc','#panel')
+            p.click('#tabMarks')
+            p.click('#close')
         if w==390 or w==320:
             print('BAR'+str(w),base64.b64encode(p.screenshot(type='jpeg',quality=82,clip=dict(x=0,y=h-84,width=w,height=84))).decode())
         p.click('#jumpOpen')
+        if w==390:inspect_ui('jump','#jump')
         assert p.input_value('#page')=='192'
         p.fill('#page','999')
         p.press('#page','Enter')
@@ -93,6 +104,9 @@ with sync_playwright() as pw:
         p.focus('#viewport')
         if w==320:print('BACK',base64.b64encode(p.screenshot(type='jpeg',quality=82,clip=dict(x=0,y=h-84,width=w,height=84))).decode())
         if w==320:
+            p.click('#viewSettingsOpen')
+            inspect_ui('mini','#viewSettings')
+            p.click('#viewSettingsClose')
             assert not errors
             p.close()
             continue
@@ -142,10 +156,23 @@ with sync_playwright() as pw:
         p.evaluate("revealBars()")
         p.click('#viewSettingsOpen')
         if w==390:snap('settings')
+        inspect_ui('main'+str(w),'#viewSettings')
+        assert p.evaluate("getComputedStyle($('viewSettings')).backdropFilter.includes('blur')")
+        p.click('#filters summary')
+        p.click('[data-preset="text"]')
+        assert p.evaluate("$('adjust-contrast').style.getPropertyValue('--level')==='50%'")
+        p.locator('#resetDisplay').scroll_into_view_if_needed()
+        if w==390:inspect_ui('sliders','#viewSettings')
+        p.click('#resetDisplay')
+        p.click('#filters summary')
+        p.click('#guide summary')
+        assert p.locator('.shortcuts div').count()==10
+        p.click('#guide summary')
         p.click('#darkTheme')
         assert not p.evaluate("document.body.classList.contains('dark')")
         p.click('#trimMargins')
         p.click('#pinBars')
+        if w==390:inspect_ui('light','#viewSettings')
         assert not p.evaluate("$('filters').open")
         p.click('#viewSettingsClose')
         p.reload()
@@ -165,6 +192,8 @@ with sync_playwright() as pw:
             ready(211)
             p.wait_for_selector('[data-rendered="212"]')
             snap('spread')
+            p.evaluate('revealBars()')
+            inspect_ui('desktop')
         p.evaluate("revealBars()")
         p.click('#viewSettingsOpen')
         p.click('#trimMargins')

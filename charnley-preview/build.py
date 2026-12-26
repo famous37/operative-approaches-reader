@@ -30,7 +30,7 @@ patch('index.html',[
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-04')])
+ ('charnley-722-20261226','charnley-preview-05')])
 patch('chunk-engine.js',[
  ('async function open(n){','async function open(n){stopWarm();if(active&&active.n!==n)direction=Math.sign(n-active.n);'),
  ("const key=[n,width,height,density]","const key=[n,width,height,density,cropped]"),
@@ -42,7 +42,7 @@ text=(out/file).read_text()
 text=text[:text.index(" const count=document.querySelector('.count');")]+text[text.index(" const before=controls;",text.index(" const count=document.querySelector('.count');")):]
 idx=text.index('async function search(){')
 text=text[:idx]+read('search.js')+'\n'+text[text.index("$('prev').onclick=",idx):]
-(out/file).write_text(text+'\n'+read('features.js')+'\n'+read('layouts.js'))
+(out/file).write_text(text+'\n'+read('features.js')+'\n'+read('layouts.js')+'\n'+read('controls.js'))
 patch(file,[
  ("function hideBars(){","function hideBars(manual=false){if(!manual&&$('pinBars').checked)return;"),
  ("else hideBars();","else hideBars(true);"),
@@ -52,6 +52,7 @@ patch(file,[
  ("$('page').max=m.pages.length;$('page').value=n;$('total').textContent='/ '+m.pages.length;","$('jumpOpen').disabled=false;"),
  ("$('page').onchange=()=>show($('page').value);$('page').onkeydown=e=>{if(e.key==='Enter')$('page').blur()};",""),
  ("if(m){$('page').ariaLabel='Номер аркуша'}",""),
+ ("input.value=String(values[name]);","input.value=String(values[name]);input.style.setProperty('--level',100*(input.valueAsNumber-input.min)/(input.max-input.min)+'%');"),
  ('charnley-ao-reader:v1:','charnley-preview:v1:'),('charnley-ao-display-v1','charnley-preview-display-v2'),
  ("matchMedia('(prefers-color-scheme: dark)').matches","true"),
  ('Слово, фраза або номер сторінки','Слово, сторінка або рис. 149'),

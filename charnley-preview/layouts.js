@@ -1,6 +1,6 @@
 
 const modeChoice=$('layoutMode'),wide=matchMedia('(min-width: 760px)');
-modeChoice.value=read('layout','single');
+let chosenLayout=read('layout','single');
 const flowing=()=>modeChoice.value==='scroll';
 const spread=()=>modeChoice.value==='spread'&&wide.matches;
 const stepPage=()=>spread()?2:1;
@@ -82,11 +82,12 @@ function scheduleFollow(){
 }
 view.addEventListener('scroll',scheduleFollow,{passive:true});
 function selectLayout(){
+  modeChoice.value=chosenLayout==='spread'&&!wide.matches?'single':chosenLayout;
   modeChoice.querySelector('[value=spread]').disabled=!wide.matches;
   if(!m||paper.hidden)return;
   zoom=1;fit();centerPageStart();controls();queuePosition();
 }
-modeChoice.onchange=()=>{save('layout',modeChoice.value);selectLayout()};
+modeChoice.onchange=()=>{chosenLayout=modeChoice.value;save('layout',chosenLayout);selectLayout()};
 wide.addEventListener('change',selectLayout);
 selectLayout();
 
