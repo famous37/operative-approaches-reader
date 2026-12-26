@@ -1,0 +1,31 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d354d"><link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Українська медична бібліотека</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;color:#103348;background:#f4f8f7}
+main{max-width:1080px;margin:auto;padding:calc(28px + env(safe-area-inset-top)) 5% calc(48px + env(safe-area-inset-bottom))}
+header{display:flex;gap:12px;align-items:center;color:#146f70;font-size:14px;font-weight:650}
+img{border-radius:11px}h1{font-size:clamp(29px,5vw,48px);letter-spacing:-.04em;line-height:1.06;margin:20px 0 16px;text-wrap:balance}
+h2{font-size:18px;color:#11676a;margin:24px 0 10px;letter-spacing:-.02em}
+a,button,input{font:inherit;color:inherit}input{width:100%;border:1px solid #c6dadb;border-radius:13px;background:#fff;padding:13px 15px}
+section{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+section a,#recent a,button{background:white;border-radius:12px;padding:15px 16px;display:flex;gap:16px;justify-content:space-between;align-items:center;text-decoration:none;font-weight:600;line-height:1.36;border:1px solid #dce7e7;cursor:pointer}
+section a:after,#recent a:after{content:'›';color:#158082;font-size:23px;font-weight:400}section a:hover{border-color:teal}
+#recent a,button{background:#103c54;color:white}#recent a:after{color:#61e2d3}#recent small{display:block;color:#86e4d7;font-weight:500;margin-bottom:4px}#recent{margin-bottom:14px}
+details{font-size:14px;margin:0 0 18px;color:#455e6b}summary{cursor:pointer;padding:7px 0;color:#0c676a;font-weight:600}
+footer{margin-top:30px;font-size:14px}#install{margin:0 0 12px}body.open{overflow:hidden;overscroll-behavior:none;background:#10222f}
+#stage,iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#10222f}
+#stage{z-index:1}#back{position:absolute;left:50%;top:0;transform:translateX(-50%);padding:0 15px;border:0;border-radius:0 0 14px 14px;height:42px;opacity:0;transition:opacity .15s}#back:focus-visible{opacity:1}
+@media(hover:hover){#back:hover{opacity:1}}@media(hover:none){#back:not(:focus-visible){pointer-events:none}}
+[hidden]{display:none!important}
+</style></head><body>
+<main><header><img width="42" height="42" src="./icon-192.png" alt="">Д-р Василь Шлемко</header>
+<h1>Українська медична бібліотека</h1>
+<button id="install" hidden>Встановити бібліотеку</button>
+<details><summary>Як читати на весь екран</summary><p>На Android відкрийте цю сторінку в Chrome та виберіть у меню «Додати на головний екран» і «Встановити». Запускайте бібліотеку з її піктограми. Книги завантажуються онлайн.</p><p>Гортайте вліво й вправо. Щоб повернутися до каталогу, проведіть униз від середини верхнього краю книги. На комп’ютері натисніть Esc або наведіть курсор на середину верхнього краю. F вмикає повний екран.</p></details>
+<div id="recent"></div><input type="search" placeholder="Пошук за назвою" aria-label="Пошук за назвою"><div id="catalog"></div>
+<footer><a href="https://www.drshlemko.com/p/blog-page.html">Усі видання на сайті</a></footer></main>
+<div id="stage" hidden><button id="back">‹ До бібліотеки</button></div>
+<script src="app.js"></script></body></html>

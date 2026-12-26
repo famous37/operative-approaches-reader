@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "lang": "uk",
+  "name": "Українська медична бібліотека",
+  "short_name": "Медбібліотека",
+  "display": "fullscreen",
+  "background_color": "#f6faf9",
+  "theme_color": "#0d354d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
