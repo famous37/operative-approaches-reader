@@ -72,6 +72,7 @@ patch(file,[
  ('function centerPageHorizontal(){','function centerPageHorizontal(){if(spread()&&m.pages[n]){view.scrollLeft=(view.scrollWidth-view.clientWidth)/2;return}'),
  ('  view.scrollTop=0;', '  view.scrollTop=flowing()&&positions.length?positions[n-1].top-fitted.pt:0;'),
  ('show(n+1)','show(n+stepPage())'),('show(n-1)','show(n-stepPage())'),
+ ("if(view.scrollWidth>view.clientWidth+3)view.scrollLeft+=","if(zoom>1.01&&view.scrollWidth>view.clientWidth+3)view.scrollLeft+="),
  ("show(n+dx)","show(n+dx*stepPage())"),("show(n+(k==='PageDown'?1:-1))","show(n+(k==='PageDown'?1:-1)*stepPage())"),
  ("const target=n+(dx<0?1:-1);","const target=Math.max(1,Math.min(m.pages.length,n+(dx<0?1:-1)*stepPage()));"),
  ('target=n+Math.sign(trackDistance)','target=Math.max(1,Math.min(m.pages.length,n+Math.sign(trackDistance)*stepPage()))'),
