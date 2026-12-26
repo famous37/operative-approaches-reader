@@ -1,4 +1,4 @@
-name: Publish Charnley Closed Treatment browser edition
+name: Publish eight reviewed orthopaedic browser editions
 on:
   workflow_dispatch:
   push:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +41,11 @@ jobs:
         with:
           ref: 79b0c887d4f891ab6fc31de852bb91a8b1e1b03c
           path: charnley-src
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 19c09eacc7c9dda46a5cfbbf705e0583210c1dfc
+          path: new-readers
           persist-credentials: false
       - name: Restore all four previously deployed readers byte-identically
         run: |
@@ -149,6 +154,18 @@ jobs:
           size=$(du -sb dist | cut -f1)
           echo "Final Pages bytes: $size"
           test "$size" -lt 998000000
+      - name: Verify untouched baseline and install three isolated editions
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 'https://famous37.github.io/operative-approaches-reader/charnley/assets-index.json?v=20261226' -o /tmp/live-charnley-index
+          cmp dist/charnley/assets-index.json /tmp/live-charnley-index
+          (cd dist; find . -type f -print0 | sort -z | xargs -0 sha256sum) >/tmp/five-readers.sha256
+          python new-readers/stage-readers.py local dist
+          (cd dist; sha256sum --check --quiet /tmp/five-readers.sha256)
+          echo "Unchanged files from all five existing readers: $(wc -l </tmp/five-readers.sha256)"
+          size=$(du -sb dist | cut -f1)
+          echo "Final eight-reader Pages bytes: $size"
+          test "$size" -lt 998000000
       - name: Exercise existing and new readers locally on mobile and desktop
         run: |
           set -euo pipefail
@@ -161,6 +178,9 @@ jobs:
           python diabetic-src/packs/diabetic-foot/test-reader.py http://127.0.0.1:8124
           python atlas-src/packs/clinical-atlas/test-reader.py http://127.0.0.1:8124
           python charnley-src/packs/charnley/test-reader.py http://127.0.0.1:8124
+          python new-readers/tests/soft-tissue.py http://127.0.0.1:8124
+          READER_URL=http://127.0.0.1:8124/elbow-forearm/ao/ python new-readers/tests/elbow-forearm.py
+          python new-readers/tests/foot-ankle.py http://127.0.0.1:8124
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -177,7 +197,7 @@ jobs:
   verify-live:
     needs: deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -188,6 +208,11 @@ jobs:
         with:
           ref: 79b0c887d4f891ab6fc31de852bb91a8b1e1b03c
           path: charnley-src
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 19c09eacc7c9dda46a5cfbbf705e0583210c1dfc
+          path: new-readers
           persist-credentials: false
       - name: Verify live isolated reader and all four preserved readers
         run: |
@@ -221,3 +246,7 @@ jobs:
           python atlas-src/reader/test_touch.py https://famous37.github.io/operative-approaches-reader
           python atlas-src/packs/clinical-atlas/test-reader.py https://famous37.github.io/operative-approaches-reader
           python charnley-src/packs/charnley/test-reader.py https://famous37.github.io/operative-approaches-reader
+          python new-readers/stage-readers.py live https://famous37.github.io/operative-approaches-reader
+          python new-readers/tests/soft-tissue.py https://famous37.github.io/operative-approaches-reader
+          READER_URL=https://famous37.github.io/operative-approaches-reader/elbow-forearm/ao/ python new-readers/tests/elbow-forearm.py
+          python new-readers/tests/foot-ankle.py https://famous37.github.io/operative-approaches-reader
