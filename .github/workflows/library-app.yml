@@ -26,8 +26,8 @@ jobs:
         run: |
           set -euo pipefail
           node --check library-app/app.js
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17933609220/zip > verified.zip
-          echo '5d164eba50e227bffdee706e9ffd4983fe4f5f7d261a30238a8d1e0fe366baf6  verified.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17934930146/zip > verified.zip
+          echo '8ea05db768815508e77715299cf129549a0afa5957f0b1a8fd401905325883a9  verified.zip' | sha256sum -c -
           mkdir dist
           unzip -p verified.zip artifact.tar | tar -xf - -C dist
           test -f dist/library/index.html
