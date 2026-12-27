@@ -1,6 +1,6 @@
 
 // Typography is a preference of this preview. Never use document zoom or change page frames.
-(()=>{
+const interfaceType=(()=>{
  const slider=$('uiSize'),less=$('uiLess'),more=$('uiMore'),reset=$('uiReset');
  const min=Number(slider.min),max=Number(slider.max),step=Number(slider.step);
  const initial=read('uiPercent',100);
@@ -32,5 +32,10 @@
  reset.onclick=()=>setSize(100);
  slider.oninput=()=>setSize(slider.valueAsNumber);
  display();
+ return {restore(value){
+   if(Number.isInteger(value)&&value>=min&&value<=max&&(value-min)%step===0){
+     percent=value;display();save('uiPercent',percent);
+   }
+ }};
 })();
 

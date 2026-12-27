@@ -1,0 +1,119 @@
+/* Let the surface change translucency independently of its labels, icons and touch targets. */
+body{
+ --tint:rgb(239 248 255 / var(--panel-alpha,75%));
+ --sheet:rgb(234 244 251 / var(--panel-alpha,75%))
+}
+body.dark{
+ --tint:rgb(10 25 42 / var(--panel-alpha,75%));
+ --sheet:rgb(12 26 42 / var(--panel-alpha,75%))
+}
+body.thin-tint dialog:is(#jump,#panel,#viewSettings)::backdrop{background:#06101f80}
+body.dark.thin-tint :is(header,footer,#rail,dialog) :is(h1,p,button,strong,label,summary,span){
+ text-shadow:0 1px 2px #00112360
+}
+body.dark.thin-tint #book :is(header,footer) :is(.heading p,#total){color:var(--ink)}
+body.dark.thin-tint dialog #note{color:var(--ink)}
+#panelPrefs .prefs{padding:0 7px}
+#panelPrefs .prefs label{gap:9px;padding-inline:10px}
+#panelPrefs .settings-note{margin-bottom:1px}
+.opacityControl{padding:3px 16px 12px}
+#panelPrefs .adjust-label{display:flex;justify-content:space-between;align-items:center}
+#panelPrefs .adjust-label label{color:var(--ink);font-size:var(--ui-body)}
+#panelPrefs .gapRow{margin:0}
+#panelOpacity{flex:1;min-width:0}
+.scaleEnds{display:flex;justify-content:space-between;gap:6px;font-size:var(--ui-caption);line-height:1.35}
+#viewSettings #panelPrefs .scaleEnds span:last-child{text-align:right}
+body.compact-bars #book header{padding:2px 5px;min-height:48px;gap:2px;border-radius:18px}
+body.compact-bars #book header .heading h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+body.compact-bars #book header .heading p{display:none}
+body.compact-bars #book footer{padding-top:17px;padding-bottom:2px;border-radius:18px}
+body.compact-bars #book footer .toolbar #jumpOpen{padding-block:0}
+body.compact-bars #book #progress{top:-6px;height:24px;min-height:24px}
+body.compact-bars #book footer .toolbar{gap:1px}
+body.compact-bars #book :is(header,footer) :is(#prev,#next,#toc,#viewSettingsOpen){border-radius:14px}
+body.compact-bars #book #rail #parts button{padding-block:6px}
+@media (min-height:481px) and (max-width:600px){
+ body.compact-bars #book header .heading h1{white-space:normal;display:-webkit-box;-webkit-line-clamp:2}
+}
+
+/* Show the same full-page miniature on both sliders only after the reader pauses. */
+#book :is(#pageHint,#fastTip).withMini:not([hidden]){
+ display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 1fr;
+ column-gap:12px;align-items:center;padding:9px 12px 9px 10px
+}
+#book :is(#pageHint,#fastTip) .miniPage{
+ grid-row:1/3;display:block;width:auto;height:clamp(76px,14dvh,124px);max-width:22vw;
+ object-fit:contain;border-radius:4px;box-shadow:0 2px 8px #0003
+}
+#book #fastTip .miniPage{height:clamp(58px,11dvh,94px);max-width:17vw}
+#book :is(#pageHint,#fastTip).withMini strong{align-self:end;min-width:0}
+#book :is(#pageHint,#fastTip).withMini div{align-self:start;flex-wrap:wrap;gap:4px 6px;margin-top:6px}
+#book :is(#pageHint,#fastTip) :is(small,span){white-space:nowrap}
+#book #fastTip.withMini{width:min(325px,calc(100vw - 60px))}
+@media(max-height:410px){
+ #book :is(#fastTip,#pageHint).withMini{padding:6px 9px;grid-template-rows:auto auto}
+ #book :is(#fastTip,#pageHint).withMini strong{-webkit-line-clamp:2}
+}
+@media(max-width:370px){
+ #book :is(#pageHint,#fastTip).withMini{column-gap:8px;padding-inline:8px}
+ #book #pageHint .miniPage{height:min(102px,14dvh)}
+}
+
+/* Compact, temporary result controls. Never obscure slider details. */
+#findBar{
+ z-index:3;position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;justify-content:center;gap:3px;padding:5px;border-radius:21px;
+ width:min(318px,calc(100% - 6px));box-sizing:border-box;color:var(--ink);
+ background:var(--surface);box-shadow:inset 0 0 0 1px var(--rim),var(--shadow)
+}
+#findBar[hidden],#pageHint:not([hidden])+#findBar{display:none}
+#book #findBar button{
+ display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;
+ padding:0;flex:none;height:auto;background:var(--chip);border-radius:15px;color:var(--ink)
+}
+#book #findBar :is(#findNext,#findPrev):enabled{background:var(--soft);color:var(--on-soft)}
+#book #findBar #findCount{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;background:none;font-variant-numeric:tabular-nums}
+#book #findBar #findCount span{display:block;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.28}
+#findTerm{font-size:var(--ui-small);color:var(--muted);font-weight:500}
+#findIndex{font-size:var(--ui-label);font-weight:600}
+#book #findBar #findClose{border-radius:50%;background:none;color:var(--muted)}
+#book #findBar #findClose svg{width:19px;height:19px}
+#panel #entries .matchCurrent{background:var(--soft);border-radius:14px;border-color:transparent}
+#findBar svg,#jumpActions svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round}
+#panel #tocLocation{border-radius:13px}
+#tocLocation strong{white-space:nowrap}
+#panel #tocLocation,#panel #note{letter-spacing:0}
+#book #returnPage,#panel #backJump{touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+
+/* Use the existing page dialog for link sharing and the recent-places list. */
+#jump :is(#jumpMain,#historyView){flex:none;min-width:0;width:100%}
+#jump [hidden]{display:none!important}
+#jumpActions{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#shareRow{display:flex;gap:5px}
+#jumpActions button,#historyClear{
+ display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 10px;min-width:0;width:100%;
+ min-height:46px;line-height:1.3;font-size:var(--ui-body);font-weight:600;color:var(--accent);
+ border-radius:16px;background:var(--chip);overflow-wrap:anywhere
+}
+#jumpActions #historyOpen,#historyClear{margin-top:5px;background:none}
+#shareRow button{flex:1}
+#jump :is(#copyStatus,#pairLabel,#historyList p){margin:6px 0 8px;font-size:var(--ui-small);color:var(--muted);text-align:center;line-height:1.4}
+#jump #copyManual{width:100%;min-width:0;font-size:16px;color:var(--ink);border-radius:12px;background:var(--control-bg);border:1px solid var(--line);padding:10px}
+#jump #historyList{overflow:auto;overscroll-behavior:contain;max-height:min(58dvh,490px);scrollbar-width:thin;scrollbar-color:var(--railTrack) transparent}
+#historyList button{
+ display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;min-height:52px;
+ padding:11px 6px;text-align:start;border-bottom:1px solid var(--line);border-radius:0;
+ font-weight:500;font-size:var(--ui-label);line-height:1.37;overflow-wrap:anywhere
+}
+#historyList .where{
+ flex:none;white-space:nowrap;padding:4px 8px;border-radius:14px;font-size:var(--ui-small);
+ color:var(--accent);background:var(--control-bg);font-weight:600;font-variant-numeric:tabular-nums
+}
+@media(hover:hover){
+ #jump #historyList button:hover,#jump #jumpActions button:hover,#jump #historyClear:hover,#book #findBar button:enabled:hover{background:var(--pressed);color:var(--accent)}
+}
+@media(prefers-reduced-motion:no-preference){
+ #book .miniPage,#book #findBar:not([hidden]){animation:mini-in .12s var(--ease)}
+ @keyframes mini-in{from{opacity:0}to{opacity:1}}
+}
+@media(forced-colors:active){#viewSettings #panelOpacity{appearance:auto!important}}

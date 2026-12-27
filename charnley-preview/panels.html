@@ -1,0 +1,13 @@
+<details id="panelPrefs">
+ <summary><span class="symbolTile"><svg class="settingGlyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="3"/><path d="M3 8h18M3 16h18"/></svg></span>Панелі й орієнтація<svg class="settingGlyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+ <div class="opacityControl">
+  <div class="adjust-label"><label for="panelOpacity">Непрозорість панелей</label><output id="opacityText" for="panelOpacity">75%</output></div>
+  <div class="gapRow"><input type="range" min="50" max="100" step="5" value="75" id="panelOpacity" autocomplete="off" aria-describedby="opacityHelp"></div>
+  <div class="scaleEnds" id="opacityHelp"><span>Напівпрозорі</span><span>Непрозорі</span></div>
+ </div>
+ <div class="prefs">
+  <label><span class="symbolTile"><svg class="settingGlyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M12 2v5m-3-3 3 3 3-3m-3 18v-5m-3 3 3-3 3 3"/></svg></span>Компактні панелі<input id="compactBars" type="checkbox" role="switch" autocomplete="off"></label>
+  <label><span class="symbolTile"><svg class="settingGlyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2.5" width="10" height="16" rx="2"/><path d="M8 15h.01M16 11h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8m8-18a6 6 0 0 1 5 5l-3-1"/></svg></span>Окремі налаштування для кожної орієнтації<input id="byRotation" type="checkbox" role="switch" autocomplete="off" aria-describedby="rotationHelp" checked></label>
+ </div>
+ <p class="settings-note" id="rotationHelp">Для вертикального й горизонтального екрана окремо зберігаються режим перегляду, масштаб, проміжок між сторінками, розмір тексту та вигляд панелей.</p>
+</details>

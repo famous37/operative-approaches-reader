@@ -30,6 +30,36 @@ function seekLabel(p){
   const title=sectionName(p),label=pageName(p);
   return (title===label?'':title+', ')+label+', аркуш '+p+' із '+m.pages.length;
 }
+// One visible thumbnail at a time. Do not start PDF jobs or alter the current page while seeking.
+const miniature=(()=>{
+ let ticket=null;
+ function clear(el){
+   if(!ticket||(el&&el!==ticket.el))return;
+   const pending=ticket;ticket=null;
+   clearTimeout(pending.timer);
+   pending.image?.remove();
+   if(pending.image&&!pending.image.complete)pending.image.removeAttribute('src');
+   pending.el.classList.remove('withMini');
+ }
+ function queue(el,p){
+   if(ticket?.el===el&&ticket.p===p)return;
+   clear();
+   const task={el,p};ticket=task;
+   task.timer=setTimeout(()=>{
+     if(ticket!==task||document.hidden)return;
+     const image=new Image();task.image=image;
+     image.alt='';image.decoding='async';image.fetchPriority='low';image.className='miniPage';
+     image.onload=()=>{
+       if(ticket!==task||document.hidden||el.hidden)return;
+       el.prepend(image);el.classList.add('withMini');
+     };
+     image.onerror=()=>{if(ticket===task)clear()};
+     image.src='mini/'+p+'.webp';
+   },240);
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
+ return {queue,clear};
+})();
 function makeHint(el){
   el.innerHTML='<strong></strong><div><span></span><small></small></div>';
   const chapter=el.querySelector('strong'),label=el.querySelector('span'),total=el.querySelector('small');
@@ -53,11 +83,11 @@ function queueHint(p){
     hintFrame=0;
     if(scrubbing)paintTrack(hintPage);
     showPageHint(hintPage);
-    hint.hidden=false;
+    hint.hidden=false;miniature.queue(hint,hintPage);
   });
 }
 function hideHint(){
-  cancelAnimationFrame(hintFrame);hintFrame=0;hint.hidden=true;
+  cancelAnimationFrame(hintFrame);hintFrame=0;hint.hidden=true;miniature.clear(hint);
 }
 function cancelSeek(){
   seekPointer=null;hoverRect=null;hideHint();

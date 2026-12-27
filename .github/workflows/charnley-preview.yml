@@ -67,7 +67,7 @@ jobs:
           set -eo pipefail
           root='https://famous37.github.io/operative-approaches-reader/charnley/preview'
           for i in {1..12}; do
-            if curl -fsSL "$root/?v=$GITHUB_SHA" | grep 'charnley-preview-13' >/dev/null; then
+            if curl -fsSL "$root/?v=$GITHUB_SHA" | grep 'charnley-preview-14' >/dev/null; then
               curl -fsSL "$root/reader-index.json?v=$GITHUB_SHA" | python -c "import json,sys; assert len(json.load(sys.stdin)['pages'])==293"
               curl -fsSL "$root/reader-native.js?v=$GITHUB_SHA" | grep 'function positionOnOpen' >/dev/null
               exit 0

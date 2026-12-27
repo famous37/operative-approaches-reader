@@ -7,6 +7,8 @@ m=json.loads((base/'ao/manifest.json').read_text())
 print('manifest',m['linksEndpoint'],m['searchChunks'][0],(base/'ao/chunks.json').read_text()[:300])
 words=[]
 pages=[]
+thumbs=pathlib.Path('mini')
+thumbs.mkdir(exist_ok=True)
 for pdf in sorted((base/'chunks').glob('*.pdf')):
     with fitz.open(pdf) as doc:
         for p in doc:
@@ -14,6 +16,9 @@ for pdf in sorted((base/'chunks').glob('*.pdf')):
             w,h=p.rect.width,p.rect.height
             assert abs(w-m['pages'][i-1]['width'])<.1 and abs(h-m['pages'][i-1]['height'])<.1
             # Optional display box only. The PDF and its page dimensions stay intact.
+            # A tiny unfiltered overview, rendered from the same full page and never used as the reading surface.
+            thumb=p.get_pixmap(matrix=fitz.Matrix(152/w,152/w),colorspace=fitz.csRGB,alpha=False)
+            Image.frombytes('RGB',(thumb.width,thumb.height),thumb.samples).save(thumbs/f'{i}.webp','WEBP',quality=77,method=3)
             crop=None
             if i>1:
                 pix=p.get_pixmap(matrix=fitz.Matrix(2,2),colorspace=fitz.csGRAY,alpha=False)
@@ -44,6 +49,8 @@ for pdf in sorted((base/'chunks').glob('*.pdf')):
             caps=[(t[:32],b) for t,b in lines if re.search(r'^(?:Рис|Мал|Fig|Табл(?:иця)?|Table)\.?\s*\d+',t,re.I)]
             pages.append(dict(caps=caps,crop=crop))
 assert len(pages)==293 and len(words)==293
+assert all((thumbs/f'{i}.webp').stat().st_size>0 for i in range(1,len(pages)+1))
+print('Verified miniature count',len(pages))
 assert not pages[0]['crop'] and pages[207]['crop']
 print('Optional bounds',sum(bool(row['crop']) for row in pages))
 pathlib.Path('words.json').write_text(json.dumps(words,ensure_ascii=False,separators=(',',':')))

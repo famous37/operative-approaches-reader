@@ -85,7 +85,7 @@
       try{fit()}finally{preparedRight=null}
       img.alt='Сторінка '+target;
       lastVisible=target;status.hidden=true;
-      controls();edgeSeek.sync(target);positionOnOpen(tracking,point);savePage(target);
+      controls();edgeSeek.sync(target);positionOnOpen(tracking,point);savePage(target);recentPlaces.settled(target);
       if(canGlide&&Math.abs(view.scrollTop-startTop)<=view.clientHeight*2)glideToPage(startTop,view.scrollTop);
       old?.();
       links(target,t);paintHits();waitForReading();nativePages.warm(target);

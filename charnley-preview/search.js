@@ -30,23 +30,65 @@ function paintHits(){
  }
  clearTimeout(hitTimer);hitTimer=setTimeout(()=>{selectedHit=null;layer.replaceChildren()},15000);
 }
-function hitEntry(p,content,boxes){
- entry('',p);
- const btn=$('entries').lastElementChild.querySelector('button');
- btn.append(content);
- btn.onclick=()=>{
-   clearTimeout(hitTimer);selectedHit={p,boxes};
-   rememberJump(p);panel.close();
-   Promise.resolve(show(p)).then(()=>{
-     if(n!==p||!selectedHit)return;
+// A result is one row of the original result list. Keep the list intact for instant return.
+const findResults=(()=>{
+ const bar=$('findBar'),up=$('findPrev'),down=$('findNext'),count=$('findCount');
+ let active=null,cursor=-1;
+ function close(){
+   active=null;cursor=-1;bar.hidden=true;
+   clearTimeout(hitTimer);selectedHit=null;$('hits').replaceChildren();
+ }
+ function visit(group,i){
+   const hit=group.rows[i];
+   if(!hit)return;
+   if(active!==group)rememberJump(hit.p);
+   active=group;cursor=i;
+   clearTimeout(hitTimer);selectedHit=hit;
+   if(panel.open)panel.close();
+   $('findTerm').textContent=group.term;
+   $('findIndex').textContent=(i+1)+' із '+group.rows.length;
+   count.setAttribute('aria-label',group.term+', '+$('findIndex').textContent+'. Показати список');
+   up.disabled=i===0;down.disabled=i===group.rows.length-1;
+   bar.hidden=false;revealBars();
+   Promise.resolve(show(hit.p)).then(()=>{
+     if(active!==group||cursor!==i||n!==hit.p||paper.hidden||selectedHit!==hit)return;
      paintHits();
      const el=$('hits').firstElementChild;
      if(el)el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+     waitForReading();
    });
+ }
+ function step(offset){if(active)visit(active,cursor+offset)}
+ function add(group,p,content,boxes){
+   entry('',p);
+   const item=$('entries').lastElementChild,btn=item.querySelector('button'),i=group.rows.length;
+   group.rows.push({p,boxes,item});
+   btn.append(content);
+   btn.onclick=()=>visit(group,i);
+ }
+ count.onclick=()=>{
+   if(!active)return;
+   panel.showModal();setTab('search');
+   $('search').value=active.term;recentQueries();
+   $('note').textContent='Знайдено сторінок — '+active.rows.length;
+   $('entries').replaceChildren(...active.rows.map(row=>row.item));
+   for(const [i,row] of active.rows.entries())row.item.classList.toggle('matchCurrent',i===cursor);
+   const current=active.rows[cursor].item;
+   current.querySelector('button').focus({preventScroll:true});
+   current.scrollIntoView({block:'center',behavior:'instant'});
  };
-}
+ up.onclick=()=>step(-1);down.onclick=()=>step(1);
+ $('findClose').onclick=()=>{close();$('quickSearch').focus({preventScroll:true});waitForReading()};
+ document.addEventListener('keydown',e=>{
+   if(!active||e.key!=='F3'||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
+   e.preventDefault();step(e.shiftKey?-1:1);
+ });
+ return {add,close};
+})();
 async function search(){
- const q=norm($('search').value),token=++searchSeq;
+ findResults.close();
+ const group={term:$('search').value.trim(),rows:[]};
+ const q=norm(group.term),token=++searchSeq;
  $('entries').replaceChildren();$('entries').scrollTop=0;
  const note=$('note'),label=q.match(/^(?:с(?:тор)?\.?\s*)?(\d+[aа]?)$/u)?.[1]?.replace('а','a');
  if(label){saveQuery(q);
@@ -58,7 +100,7 @@ async function search(){
  if(number){
     m.pages.forEach((p,i)=>{
       for(const [title,box] of p.caps)if(title.match(/\d+/)?.[0]===number&&/^[тt]/iu.test(title)===/^[тt]/iu.test(q)){
-        hitEntry(i+1,(/^[тt]/iu.test(q)?'Табл. ':'Рис. ')+number+' · '+sectionName(i+1),[box]);count++;break;
+        findResults.add(group,i+1,(/^[тt]/iu.test(q)?'Табл. ':'Рис. ')+number+' · '+sectionName(i+1),[box]);count++;break;
       }
     });
     if(count){note.textContent='Знайдено — '+count;return}
@@ -93,7 +135,7 @@ async function search(){
        fragment.append(' ');
      }
      if(end<row.length)fragment.append('…');
-     hitEntry(i+1,fragment,boxes);count++;
+     findResults.add(group,i+1,fragment,boxes);count++;
    }
    note.textContent=count?'Знайдено сторінок — '+count:'Збігів немає. Спробуйте частину слова або номер рисунка.';
  }catch{if(token===searchSeq)note.textContent='Не вдалося завантажити покажчик. Повторіть пошук.'}

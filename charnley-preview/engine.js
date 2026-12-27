@@ -1,8 +1,20 @@
 // Each render has one owner. Visible pages, adjacent pages and warm-up share the
 // same promise and canvas. Eviction drops only our reference, never live pixels.
 const frames=new Map(),jobs=new Map();
-const small=navigator.deviceMemory<=2;
-const budget=small?3600000:9600000;
+const memory=navigator.deviceMemory||4;
+const small=memory<=2;
+const budget=small?3600000:memory<=4?7200000:9600000;
+let streak=0,lastTurn=0,warmID=0;
+function budgetFor(link){
+  if(document.hidden||navigator.onLine===false||link?.saveData||/2g/.test(link?.effectiveType||'')||
+     (link?.downlink>0&&link.downlink<.65))return null;
+  const limited=small||link?.effectiveType==='3g'||(link?.downlink>0&&link.downlink<2)||link?.rtt>500;
+  const fast=!limited&&memory>=4&&(link?.effectiveType==='4g'||link?.downlink>=4||!link);
+  return {limited,depth:fast&&streak>0?2:1,delay:limited?340:streak>0?85:155};
+}
+function stopWarm(){
+  clearTimeout(warmTimer);warmID++;
+}
 let timer=0,warmTimer=0,generation=0,focus=0,direction=1;
 function spec(k,width,height){
   const limit=zoom>1.01&&!flowing()&&!spread()?12000000:4000000;
@@ -25,7 +37,7 @@ function keep(key,canvas){
 }
 function prune(){
   for(const [url,entry] of docs){
-    if(docs.size<=3)break;
+    if(docs.size<=(small?2:3))break;
     if([...jobs.values()].some(j=>j.url===url))continue;
     docs.delete(url);dispose(entry);
   }
@@ -63,8 +75,12 @@ function request(s){
   return job.promise;
 }
 function select(k){
-  clearTimeout(timer);clearTimeout(warmTimer);generation++;
-  if(focus&&focus!==k)direction=Math.sign(k-focus);
+  clearTimeout(timer);stopWarm();generation++;
+  if(focus&&focus!==k){
+    const now=performance.now(),sign=Math.sign(k-focus);
+    streak=direction===sign&&Math.abs(k-focus)<=stepPage()&&now-lastTurn<5500?Math.min(2,streak+1):0;
+    lastTurn=now;direction=sign;
+  }
   focus=k;
   for(const [key,j] of jobs){
     if(j.k===k||spread()&&j.k===k+1||flowing()&&Math.abs(j.k-k)<=2)continue;
@@ -98,32 +114,64 @@ function schedule(k){
     }catch(e){if(e.name!=='RenderingCancelledException'&&e.name!=='AbortError')console.warn('Page resize',e)}
   },110);
 }
+// Give the live page priority. Check again after each await so a turn, pinch, or a
+// change to data-saving mode never starts a second chain of speculative requests.
 function warm(k){
-  clearTimeout(warmTimer);
-  const token=generation,connection=navigator.connection;
-  if(flowing()||zoom>1.01||document.hidden||connection?.saveData||/2g/.test(connection?.effectiveType||''))return;
-  warmTimer=setTimeout(async()=>{
-    for(const sign of small?[direction]:[direction,-direction]){
-      const next=k+sign*stepPage();
-      if(!m.pages[next-1])continue;
-      if(token!==generation||document.hidden||view.hasAttribute('aria-busy')||zoom>1.01||flowing())return;
-      for(const s of pagePlan(next)){
-        if(token!==generation||document.hidden||zoom>1.01)return;
-        if(cached(s)||s.pixels*s.pixels*s.height/s.width>budget*.60)continue;
-        try{
-          const index=await config(),c=index.chunks.find(x=>s.k>=x.first&&s.k<=x.last);
-          if(token!==generation||document.hidden)return;
-          if(!docs.has(c?.url)&&(!navigator.onLine||connection?.effectiveType==='3g'||sign!==direction))continue;
-          await request(s);
-        }catch{return}
+  stopWarm();
+  const initial=budgetFor(navigator.connection);
+  if(!initial||zoom>1.01||!m||paper.hidden)return;
+  const ticket=warmID,token=generation;
+  const active=()=>ticket===warmID&&token===generation&&k===n&&zoom<=1.01&&
+    !scrubbing&&!edgeSeek.active&&!document.hidden&&!view.hasAttribute('aria-busy')&&
+    !paper.hidden&&!scrollTween&&!view.dataset.preparing&&budgetFor(navigator.connection);
+  const run=async()=>{
+    const budgetNow=active();
+    if(!budgetNow)return;
+    try{
+      const index=await config();
+      if(!active())return;
+      const offsets=[];
+      if(flowing()){
+        // The visible strip already owns adjacent canvases. Prepare only the next one beyond it.
+        if(budgetNow.limited||!positions[k-1])return;
+        const reach=Math.min(3,Math.max(1,Math.ceil(view.clientHeight/positions[k-1].height)));
+        offsets.push((reach+1)*direction);
+      }else{
+        for(let i=1;i<=budgetNow.depth;i++)offsets.push(i*direction*stepPage());
+        if(!budgetNow.limited&&!streak)offsets.push(-direction*stepPage());
       }
-    }
-  },140);
+      let remaining=budget;
+      for(const c of stage.querySelectorAll('canvas[data-rendered]'))remaining-=c.width*c.height;
+      for(const offset of offsets){
+        const next=k+offset;
+        if(!m.pages[next-1])continue;
+        if(!active())return;
+        for(const s of pagePlan(next)){
+          const state=active();
+          if(!state)return;
+          const cost=Math.ceil(s.pixels)*Math.ceil(s.pixels*s.height/s.width);
+          if(cost>remaining||cost>budget*.55)return;
+          const block=index.chunks.find(c=>s.k>=c.first&&s.k<=c.last);
+          if(!block||(!docs.has(block.url)&&(state.limited||Math.sign(offset)!==direction||Math.abs(offset)>stepPage())))continue;
+          remaining-=cost;
+          if(cached(s)||jobs.has(s.key))continue;
+          await request(s);
+        }
+      }
+    }catch{/* A speculative miss is retried normally when the reader visits the page. */}
+  };
+  warmTimer=setTimeout(()=>{
+    if(!active())return;
+    if(window.requestIdleCallback)window.requestIdleCallback(run,{timeout:400});
+    else void run();
+  },flowing()?Math.max(220,initial.delay):initial.delay);
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){clearTimeout(warmTimer);frames.clear()}
+  if(document.hidden){stopWarm();frames.clear()}
   else if(focus)warm(focus);
 });
+navigator.connection?.addEventListener?.('change',()=>{if(focus)warm(focus)});
+window.addEventListener('offline',stopWarm);
 function renderFrame(page,k,pixels){
   const frame=pageFrames[k-1];
   if(!cropped||!m.pages[k-1].crop){

@@ -13,6 +13,7 @@ else:
     for p,layout in zip(manifest['pages'],pages,strict=True):p.update(layout)
     (out/'reader-index.json').write_text(json.dumps(manifest,ensure_ascii=False,separators=(',',':')))
     shutil.copy('words.json',out)
+    shutil.copytree('mini',out/'mini')
 def read(f):return (src/f).read_text()
 def patch(file,changes):
     text=(out/file).read_text()
@@ -44,7 +45,9 @@ prefs+='''
  <div class="gapRow"><button type="button" id="flushPages" aria-label="З’єднати сторінки впритул" title="З’єднати сторінки впритул"><svg viewBox="0 0 28 24" aria-hidden="true"><rect x="3" y="4" width="22" height="16" rx="2"/><path d="M14 4v16M6 12h5m-2-2 2 2-2 2m13-2h-5m2-2-2 2 2 2"/></svg></button>
  <input id="spreadGap" type="range" min="0" max="20" step="1" value="2" autocomplete="off"></div>
 </div>'''
+prefs=prefs.replace('<div class="settings-section-title" id="layoutTitle">',read('panels.html')+'<div class="settings-section-title" id="layoutTitle">')
 patch('index.html',[
+ ('</footer>',read('results.html')+'</footer>'),
  ('<span id="printed"></span><div class="count"><input id="page" type="number" min="1" value="1" inputmode="numeric" aria-label="Номер сторінки"><span id="total">/ —</span></div>', '<button class="count" id="jumpOpen" disabled aria-haspopup="dialog" title="Перейти до сторінки"><span id="printed"></span><span id="total"></span></button>'),
  ('</body>',read('jump.html')+'</body>'),
  ('#eef1f5','#0d1923'),('<body>','<body class="dark">'),('<title>','<title>Чарнлі · Тест · '),
@@ -55,7 +58,7 @@ patch('index.html',[
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-13')])
+ ('charnley-722-20261226','charnley-preview-14')])
 engine=out/'chunk-engine.js'
 core=engine.read_text()
 core=core[:core.index('function cancelRender()')]+core[core.index('async function dispose('):core.index('async function invalidate(')]
@@ -66,7 +69,7 @@ text=(out/file).read_text()
 text=text[:text.index(" const count=document.querySelector('.count');")]+text[text.index(" const before=controls;",text.index(" const count=document.querySelector('.count');")):]
 idx=text.index('async function search(){')
 text=text[:idx]+read('search.js')+'\n'+text[text.index("$('prev').onclick=",idx):]
-(out/file).write_text(text+'\n'+read('features.js')+'\n'+read('layouts.js')+'\n'+read('controls.js')+'\n'+read('fast-scroll.js')+'\n'+read('typography.js'))
+(out/file).write_text(text+'\n'+read('features.js')+'\n'+read('layouts.js')+'\n'+read('controls.js')+'\n'+read('fast-scroll.js')+'\n'+read('typography.js')+'\n'+read('profiles.js')+'\n'+read('places.js'))
 patch(file,[
  ("function hideBars(){","function hideBars(manual=false){if(!manual&&$('pinBars').checked)return;"),
  ("else hideBars();","else hideBars(true);"),
@@ -116,7 +119,7 @@ patch('index.html',[('</form>', '</form><div id="recent" hidden></div>')])
 patch('chunk-engine.js',[
  ("return r.json()});","return r.json()}).catch(e=>{configPromise=null;throw e});"),
  ("  return pdf;\n});","  return pdf;\n}).catch(e=>{enginePromise=null;throw e});")])
-with (out/'style.css').open('a') as css:css.write('\n'+read('preview.css')+'\n'+read('fast-scroll.css')+'\n'+read('typography.css'))
+with (out/'style.css').open('a') as css:css.write('\n'+read('preview.css')+'\n'+read('fast-scroll.css')+'\n'+read('typography.css')+'\n'+read('tools.css'))
 
 
 # One scheduled resize per frame, shared by mobile browser chrome, bars and the viewport.
@@ -138,7 +141,7 @@ patch(file,[
  ("window.addEventListener('resize',measureBars);", """let measureFrame=0;
 function queueMeasure(){
  if(measureFrame||document.hidden)return;
- measureFrame=requestAnimationFrame(()=>{measureFrame=0;measureBars()});
+ measureFrame=requestAnimationFrame(()=>{measureFrame=0;const finish=profiles.rotate();measureBars();finish?.()});
 }
 window.addEventListener('resize',queueMeasure);
 window.addEventListener('pageshow',queueMeasure);
@@ -204,4 +207,10 @@ patch(file,[
  ("panel.onclose=()=>{searchSeq++}", "panel.onclose=()=>{if(!panel.open)searchSeq++}"),
  ("M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m6 0 4-1","M12 6.25C9 4.4 5.6 4 2.5 5v13.5c3.1-1 6.5-.6 9.5 1.25 3-1.85 6.4-2.25 9.5-1.25V5C18.4 4 15 4.4 12 6.25v13.5M6 9l2.5.6M18 9l-2.5.6"),
  ("M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z","M7.5 3.25h9a2 2 0 0 1 2 2v15.5L12 16.8l-6.5 3.95V5.25a2 2 0 0 1 2-2Z")
+])
+
+patch(file,[
+ ("const {p,place}=jumps.pop();panel.close();show(p,place)", "const {p,place}=jumps.pop();panel.close();findResults.close();show(p,place)"),
+ ("jumps.push({p:n,place:readingPoint()});", "const place=readingPoint();jumps.push({p:n,place});if(place)recentPlaces.add(place);"),
+ ("if(jumps.length>50)jumps.shift()","if(jumps.length>20)jumps.shift()"),
 ])

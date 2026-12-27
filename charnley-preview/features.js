@@ -17,6 +17,7 @@ function setupPages(){
   if(resume&&Number.isFinite(resume.z)&&['height','width'].includes(resume.mode)){
     zoom=Math.max(.75,Math.min(5,resume.z));fitMode=resume.mode;
   }
+  profiles.start();
 }
 function readingPoint(){
   if(!m||paper.hidden||view.hasAttribute('aria-busy')||!view.clientWidth||!view.clientHeight||!fitted||fitted.n!==n)return null;
@@ -25,7 +26,7 @@ function readingPoint(){
 }
 function storePosition(){
   const point=readingPoint();
-  if(point)save('fullPagePosition',point);
+  if(point){save('fullPagePosition',point);profiles.saveCurrent()}
 }
 function queuePosition(){clearTimeout(positionTimer);positionTimer=setTimeout(storePosition,140)}
 function positionOnOpen(tracking,point){

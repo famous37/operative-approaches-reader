@@ -41,8 +41,9 @@ body{
 #panel #tocTools{align-items:stretch}
 #panel #tocTools button{font-size:var(--ui-body);font-weight:550;line-height:1.2;padding:5px 6px}
 #tocTools span{min-width:0;overflow-wrap:anywhere}
-#panel #tocLocation,#panel #recent button,#panel #entries .toc-go-context{font-size:var(--ui-small);line-height:1.4}
-#panel #note{font-size:var(--ui-caption);margin-block:7px 4px}
+#panel #tocLocation{font-size:var(--ui-body);line-height:1.4;padding:9px 12px;scrollbar-width:thin}
+#panel #recent button,#panel #entries .toc-go-context{font-size:var(--ui-small);line-height:1.4}
+#panel #note{font-size:var(--ui-small);line-height:1.4;margin:8px 4px 5px}
 #panel #entries :is(.toc-go-title,.entry-row button:first-child,.toc-more,.toc-empty){font-size:var(--ui-label);line-height:1.4}
 #panel #entries .toc-node:not([data-depth="0"]) .toc-go-title{font-size:var(--ui-body)}
 #panel #entries .toc-node[data-depth="0"] .toc-go-title{font-weight:600}

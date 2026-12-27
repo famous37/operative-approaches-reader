@@ -19,7 +19,7 @@ const edgeSeek=(()=>{
     grip.setAttribute('aria-valuemax',count);
     grip.setAttribute('aria-valuenow',k);
     grip.setAttribute('aria-valuetext',seekLabel(k));
-    display(k);
+    display(k);if(drag)miniature.queue($('fastTip'),k);
   }
   function dismiss(){
     clearTimeout(hideTimer);hideTimer=0;
@@ -54,7 +54,7 @@ const edgeSeek=(()=>{
   function finish(commit){
     if(!drag)return;
     const {id,moved}=drag,k=shown;
-    drag=null;
+    miniature.clear($('fastTip'));drag=null;
     root.classList.remove('seeking');
     if(grip.hasPointerCapture(id))grip.releasePointerCapture(id);
     if(commit&&moved&&k!==n){
@@ -69,7 +69,7 @@ const edgeSeek=(()=>{
     e.preventDefault();stopScrollTween();clearTimeout(hideTimer);hideTimer=0;
     grip.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,start:e.clientY,origin:shown,range:Math.max(1,root.clientHeight-grip.offsetHeight)};
-    root.classList.add('visible','seeking');
+    root.classList.add('visible','seeking');miniature.queue($('fastTip'),shown);
   });
   grip.addEventListener('pointermove',move);
   grip.addEventListener('pointerup',e=>{
