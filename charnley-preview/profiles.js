@@ -6,7 +6,7 @@ const profiles=(()=>{
  let current=axis(),lastWidth=innerWidth,lastSaved='',initialized=false;
  const validAlpha=x=>Number.isInteger(x)&&x>=50&&x<=100&&x%5===0;
  function tint(value){
-   const level=validAlpha(value)?value:75;
+   const level=validAlpha(value)?value:65;
    opacity.value=String(level);
    opacity.style.setProperty('--level',(level-50)*2+'%');
    opacity.setAttribute('aria-valuetext',level+'%');
@@ -71,7 +71,7 @@ const profiles=(()=>{
    };
  }
  split.checked=read('byRotation',true)!==false;
- tint(read('panelAlpha',75));density(read('compactBars',false));
+ tint(read('panelAlpha',65));density(read('compactBars',false));
  opacity.oninput=()=>{tint(opacity.valueAsNumber);save('panelAlpha',opacity.valueAsNumber);saveCurrent()};
  compact.onchange=()=>{
    density(compact.checked);save('compactBars',compact.checked);saveCurrent();queueMeasure();

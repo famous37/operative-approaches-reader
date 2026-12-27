@@ -809,5 +809,91 @@ with sync_playwright() as pw:
     assert not errors,errors
     print('EXTRA Independent orientations, shared progress, compact mode and opacity passed')
     p.close()
+
+    # Content must clear the system gesture area, even with a changing bottom inset.
+    p=browser.new_page(viewport=dict(width=440,height=854),has_touch=True,is_mobile=True,device_scale_factor=1)
+    errors=[]
+    p.set_default_timeout(8000)
+    p.on('pageerror',lambda e:(print('ERROR',e.stack[:420]),errors.append(str(e))))
+    p.goto(url+'#p=105')
+    ready(105)
+    session=p.context.new_cdp_session(p)
+    def inset(size):
+        try:
+            session.send('Emulation.setSafeAreaInsetsOverride',{'insets':{'bottom':size}})
+        except Exception as exc:
+            print('SURFACE Using CSS inset fixture',str(exc)[:100])
+        if not p.evaluate("(x)=>parseFloat(getComputedStyle(document.body).getPropertyValue('--system-bottom'))===x",size):
+            p.evaluate("(x)=>document.documentElement.style.setProperty('--system-bottom',x+'px')",size)
+        p.wait_for_timeout(320)
+    inset(34)
+    p.evaluate('revealBars()')
+    def safe(selector,bottom):
+        rect=p.locator(selector).bounding_box()
+        assert rect and rect['x']>=-1 and rect['x']+rect['width']<=p.viewport_size['width']+1,(selector,rect)
+        assert rect['y']+rect['height']<=p.viewport_size['height']-bottom+1,(selector,rect,bottom)
+    def lower(key):
+        data=p.screenshot(clip=dict(x=0,y=p.viewport_size['height']-184,width=p.viewport_size['width'],height=184),type='jpeg',quality=88)
+        print('UILOOK'+key,base64.b64encode(data).decode())
+    safe('footer',34)
+    fits('footer,.toolbar,.nav-group,.mark-group,#total')
+    assert p.evaluate("""()=>{
+      const footer=document.querySelector('footer'),c=getComputedStyle(footer);
+      return c.backgroundColor==='rgba(0, 0, 0, 0)' && c.backgroundImage==='none' &&
+        c.backdropFilter==='none' && getComputedStyle(footer.querySelector('.nav-group')).backdropFilter.includes('blur') &&
+        $('jumpOpen').offsetWidth>95 && $('viewSettingsOpen').offsetWidth>=44;
+    }""")
+    lower('clearDock')
+    p.click('#toc')
+    p.wait_for_timeout(280)
+    assert p.evaluate("parseFloat(getComputedStyle(document.querySelector('footer')).opacity)===0")
+    safe('#panel',34)
+    p.evaluate("$('entries').scrollTop=$('entries').scrollHeight")
+    p.wait_for_timeout(240)
+    safe('#entries .toc-node:last-child',34)
+    lower('screenBottom')
+    print('SURFACE mobile safe area',p.evaluate("[innerHeight,$('panel').getBoundingClientRect().bottom,document.querySelector('#entries .toc-node:last-child').getBoundingClientRect().bottom]"))
+    p.click('#tabSearch')
+    p.wait_for_timeout(280)
+    assert p.evaluate("getComputedStyle(document.querySelector('#panel .tabs'),'::before').transform!=='none'")
+    p.click('#tabMarks')
+    p.click('#tabToc')
+    p.click('#theme')
+    inspect_ui('navLight','#panel')
+    p.click('#close')
+    p.wait_for_timeout(250)
+    p.click('#mark')
+    lower('dockLight')
+    p.click('#viewSettingsOpen')
+    safe('#viewSettings',34)
+    p.click('#viewSettingsClose')
+    p.emulate_media(reduced_motion='reduce')
+    p.click('#toc')
+    p.click('#tabSearch')
+    assert p.evaluate("""()=>{
+       const tabBar=document.querySelector('#panel .tabs');
+       return getComputedStyle(panel).animationName==='none' && getComputedStyle(tabBar,'::before').transitionDuration==='0s'
+        && getComputedStyle(document.querySelector('footer')).transitionDuration==='0s';
+    }""")
+    p.click('#close')
+    p.set_viewport_size(dict(width=320,height=568))
+    inset(24)
+    p.evaluate('revealBars()')
+    safe('footer',24)
+    p.click('#toc')
+    safe('#panel',24)
+    fits('#panel,#tocTools,.tabs,.tabs button,#entries')
+    p.click('#close')
+    p.set_viewport_size(dict(width=844,height=390))
+    inset(16)
+    p.evaluate('revealBars()')
+    safe('footer',16)
+    p.click('#toc')
+    safe('#panel',16)
+    fits('#panel,#tocTools,.tabs,.tabs button,#entries')
+    p.click('#close')
+    assert not errors,errors
+    print('SURFACE Clear dock, gesture strip, last row, tabs, themes, motion preferences and rotation passed')
+    p.close()
     browser.close()
 print('All preview checks passed.')

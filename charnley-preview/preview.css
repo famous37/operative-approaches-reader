@@ -388,12 +388,12 @@ dialog .dialogtop #backJump:disabled{display:none}
 #book #rail #parts button[aria-current]{font-weight:600}
 #book .toolbar #viewSettingsOpen[aria-expanded=true]{background:var(--soft);color:var(--on-soft)}
 @media(prefers-reduced-motion:no-preference){
- dialog[open]{animation:reader-sheet .165s var(--ease) both}
- dialog[open]::backdrop{animation:backdrop-in .15s linear both}
+ dialog[open]{animation:reader-sheet .2s var(--ease)}
+ dialog[open]::backdrop{animation:backdrop-in .16s ease-out}
  #viewSettings details[open]>:not(summary){animation:reader-reveal .16s var(--ease)}
  #viewSettings #gutter:not([hidden]){animation:reader-reveal .15s var(--ease)}
  #book :is(button,input),dialog :is(button,summary){transition:background-color .15s var(--ease),color .15s var(--ease),transform .13s var(--ease),border-radius .15s var(--ease)}
  #book .toolbar button:active:not(:disabled),#book header button:active:not(:disabled){border-radius:20px}
 }
-@keyframes reader-sheet{from{opacity:.5;transform:translate3d(0,12px,0)}to{opacity:1;transform:none}}
+@keyframes reader-sheet{from{opacity:.25;transform:translate3d(0,var(--rise,12px),0)}to{opacity:1;transform:none}}
 @keyframes reader-reveal{from{opacity:.25}to{opacity:1}}

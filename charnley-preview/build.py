@@ -48,6 +48,9 @@ prefs+='''
 prefs=prefs.replace('<div class="settings-section-title" id="layoutTitle">',read('panels.html')+'<div class="settings-section-title" id="layoutTitle">')
 patch('index.html',[
  ('</footer>',read('results.html')+'</footer>'),
+ ('</button></div><button id="viewSettingsOpen"', '</button><button id="viewSettingsOpen"'),
+ ('</button></div><input type="range" id="progress"', '</button></div></div><input type="range" id="progress"'),
+ ('<div class="mark-group">','<div class="mark-group" role="group" aria-label="Закладка й налаштування">'),
  ('<span id="printed"></span><div class="count"><input id="page" type="number" min="1" value="1" inputmode="numeric" aria-label="Номер сторінки"><span id="total">/ —</span></div>', '<button class="count" id="jumpOpen" disabled aria-haspopup="dialog" title="Перейти до сторінки"><span id="printed"></span><span id="total"></span></button>'),
  ('</body>',read('jump.html')+'</body>'),
  ('#eef1f5','#0d1923'),('<body>','<body class="dark">'),('<title>','<title>Чарнлі · Тест · '),
@@ -58,7 +61,7 @@ patch('index.html',[
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-15')])
+ ('charnley-722-20261226','charnley-preview-16')])
 engine=out/'chunk-engine.js'
 core=engine.read_text()
 core=core[:core.index('function cancelRender()')]+core[core.index('async function dispose('):core.index('async function invalidate(')]
@@ -119,7 +122,7 @@ patch('index.html',[('</form><div id="tocTools"', '</form><div id="recent" hidde
 patch('chunk-engine.js',[
  ("return r.json()});","return r.json()}).catch(e=>{configPromise=null;throw e});"),
  ("  return pdf;\n});","  return pdf;\n}).catch(e=>{enginePromise=null;throw e});")])
-with (out/'style.css').open('a') as css:css.write('\n'+read('preview.css')+'\n'+read('fast-scroll.css')+'\n'+read('typography.css')+'\n'+read('tools.css'))
+with (out/'style.css').open('a') as css:css.write('\n'+read('preview.css')+'\n'+read('fast-scroll.css')+'\n'+read('typography.css')+'\n'+read('tools.css')+'\n'+read('surfaces.css'))
 
 
 # One scheduled resize per frame, shared by mobile browser chrome, bars and the viewport.
@@ -205,8 +208,8 @@ patch(file,[
  ("const p=jumps.pop();panel.close();show(p)","const {p,place}=jumps.pop();panel.close();show(p,place)"),
  ("pageName(jumps.at(-1))","pageName(jumps.at(-1).p)"),
  ("panel.onclose=()=>{searchSeq++}", "panel.onclose=()=>{if(!panel.open)searchSeq++}"),
- ("M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m6 0 4-1","M12 6.25C9 4.4 5.6 4 2.5 5v13.5c3.1-1 6.5-.6 9.5 1.25 3-1.85 6.4-2.25 9.5-1.25V5C18.4 4 15 4.4 12 6.25v13.5M6 9l2.5.6M18 9l-2.5.6"),
- ("M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z","M7.5 3.25h9a2 2 0 0 1 2 2v15.5L12 16.8l-6.5 3.95V5.25a2 2 0 0 1 2-2Z")
+ ("M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m6 0 4-1","M12 6C9.6 4.3 6.7 3.9 3.5 4.5a1.3 1.3 0 0 0-1 1.3v11.4c0 .7.5 1.2 1.2 1.1 3.1-.6 6 .1 8.3 1.7 2.3-1.6 5.2-2.3 8.3-1.7.7.1 1.2-.4 1.2-1.1V5.8a1.3 1.3 0 0 0-1-1.3C17.3 3.9 14.4 4.3 12 6v14M6 8.6q1.5 0 2.7.5M18 8.6q-1.5 0-2.7.5"),
+ ("M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z","M7.75 3.25h8.5a2.25 2.25 0 0 1 2.25 2.25v14.25a.65.65 0 0 1-1 .55L12 16.8l-5.5 3.5a.65.65 0 0 1-1-.55V5.5a2.25 2.25 0 0 1 2.25-2.25Z")
 ])
 
 patch(file,[
