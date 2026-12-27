@@ -66,13 +66,18 @@ def install(slug,N):
  setupPages();""")
     js=replace(js,'const data=await json(m.linksEndpoint','const data=Array.isArray(m.pages[p-1].links)?m.pages[p-1].links:await json(m.linksEndpoint')
     if slug in ['native','ao']:
-        block=between(old,' m=data;', ' marks=marks.filter(')
+        block=between(old,' m=data;', ' show(initial())' if slug=='native' else ' marks=marks.filter(')
         assert 'migrated' in block
         js=replace(js,' marks=marks.filter(',block[len(' m=data;'):]+'\n marks=marks.filter(')
     if slug=='ao':assert 'copyright6040Migrated' in js
     if slug=='native':
         # Preserve the R3 aliases for linked, pre-R3 page numbers.
-        print('AO init',between(old,' marks=marks.filter(',').catch(')[:780].replace('\n',' '),flush=True)
+        initial=between(old,'function initial(){','controls();json(')
+        assert len(initial)<2200
+        js=replace(js,"controls();Promise.all([json('manifest.json')",initial+"controls();Promise.all([json('manifest.json')")
+        js=replace(js,between(js," const q=new URLSearchParams(location.search),h=", "}).catch(e=>{console.error(e);status.textContent")," show(initial());\n")
+        js=replace(js,"if(p)show(+p[1])","if(m)show(initial())")
+        print('AO init preserved',initial[:650].replace('\n',' '),flush=True)
     assert "function reading(on)" in old and "function reading(on)" in js
     engine=replace(read('chunk-engine.js'),'../../_pdfjs/',base)
     engine=replace(engine,'1ceac049c283761b29aabd5cdc2cf1b64e7f559ec9f8272c85d21283a21a8dfa',m.get('source_sha256',''))

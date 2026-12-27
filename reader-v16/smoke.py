@@ -75,4 +75,17 @@ def check(slug,N):
 with sync_playwright() as pw:
     browser=pw.chromium.launch()
     for slug,N in books.items():check(slug,N)
+    if 'native' in books:
+        legacy=json.loads((ROOT/'native/manifest.json').read_bytes())['legacy']
+        old=72
+        k=legacy[old] if isinstance(legacy,list) else legacy[str(old)]
+        p=browser.new_page(viewport={'width':390,'height':820},is_mobile=True)
+        p.add_init_script("localStorage.setItem('ao-fracture-reader:v1:page','72');localStorage.setItem('ao-fracture-reader:v1:marks','[72]')")
+        p.goto('http://127.0.0.1:8124/dist/native/')
+        wait(k)
+        assert p.evaluate('(k)=>marks.includes(k)',k)
+        p.goto('http://127.0.0.1:8124/dist/native/#p=519')
+        wait(519)
+        print('AO prior mark restored, hash resolved',k,flush=True)
+        p.close()
     browser.close()
