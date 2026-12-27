@@ -1,40 +1,46 @@
 // An independent position handle. Do not render or request intervening PDFs while seeking.
 const edgeSeek=(()=>{
   const root=document.createElement('div');
-  root.id='fastNav';
+  root.id='fastNav';root.hidden=true;
   root.innerHTML=`
     <div id="fastGrip" role="slider" aria-label="Швидке гортання" aria-orientation="vertical" tabindex="-1" aria-valuemin="1" aria-valuenow="1">
-      <span class="grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 6 4-4 4 4M6 10h12M6 14h12M8 18l4 4 4-4"/></svg></span>
-      <div id="fastTip" aria-hidden="true"><div><strong></strong><span></span></div><small></small></div>
+      <span class="grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span>
+      <div id="fastTip" aria-hidden="true"></div>
     </div>`;
   $('workspace').append(root);
-  const grip=$('fastGrip'),tip=$('fastTip');
-  let drag=null,hideTimer,shown=0;
+  const grip=$('fastGrip'),pref=$('showEdge'),display=makeHint($('fastTip'));
+  let drag=null,hideTimer=0,shown=0,lastPulse=0;
   function place(k){
     if(!m||k===shown)return;
     shown=k;
-    const count=m.pages.length,title=pageName(k),section=sectionName(k);
+    const count=m.pages.length;
     const pct=100*(k-1)/Math.max(1,count-1);
     grip.style.setProperty('--at',pct+'%');
     grip.setAttribute('aria-valuemax',count);
     grip.setAttribute('aria-valuenow',k);
-    grip.setAttribute('aria-valuetext',title+' · аркуш '+k+' із '+count+' · '+section);
-    tip.querySelector('strong').textContent=title;
-    tip.querySelector('span').textContent='Арк. '+k+' / '+count;
-    tip.querySelector('small').textContent=section;
+    grip.setAttribute('aria-valuetext',seekLabel(k));
+    display(k);
   }
   function dismiss(){
-    clearTimeout(hideTimer);
+    clearTimeout(hideTimer);hideTimer=0;
     root.classList.remove('visible');
   }
+  function expire(){
+    const left=lastPulse+1450-performance.now();
+    if(left>0)hideTimer=setTimeout(expire,Math.ceil(left));
+    else dismiss();
+  }
   function pulse(k){
-    if(!m||drag||document.hidden||paper.hidden||document.querySelector('dialog[open]'))return;
-    place(k);root.classList.add('visible');clearTimeout(hideTimer);
-    hideTimer=setTimeout(dismiss,1850);
+    if(root.hidden||!m||drag||document.hidden||paper.hidden)return;
+    place(k);
+    lastPulse=performance.now();
+    if(hideTimer||document.querySelector('dialog[open]'))return;
+    root.classList.add('visible');
+    hideTimer=setTimeout(expire,1450);
   }
   function sync(k){
-    if(drag)return;
-    grip.tabIndex=0;
+    if(root.hidden||drag)return;
+    if(grip.tabIndex<0)grip.tabIndex=0;
     if(shown&&k!==shown)pulse(k);else place(k);
   }
   function move(e){
@@ -59,8 +65,8 @@ const edgeSeek=(()=>{
   }
   const cancel=()=>finish(false);
   grip.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0||!m||drag)return;
-    e.preventDefault();stopScrollTween();clearTimeout(hideTimer);
+    if(root.hidden||!e.isPrimary||e.button!==0||!m||drag)return;
+    e.preventDefault();stopScrollTween();clearTimeout(hideTimer);hideTimer=0;
     grip.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,start:e.clientY,origin:shown,range:Math.max(1,root.clientHeight-grip.offsetHeight)};
     root.classList.add('visible','seeking');
@@ -88,7 +94,17 @@ const edgeSeek=(()=>{
     pulse(k);if(k!==n)show(k);
   });
   view.addEventListener('pointermove',e=>{
-    if(e.pointerType==='mouse'&&!e.buttons&&view.getBoundingClientRect().right-e.clientX<54)pulse(n);
+    if(!root.hidden&&e.pointerType==='mouse'&&!e.buttons&&innerWidth-e.clientX<44)pulse(n);
   },{passive:true});
+  function apply(){
+    cancel();dismiss();shown=0;
+    root.hidden=!pref.checked;
+    grip.tabIndex=-1;
+    view.classList.toggle('customScroll',pref.checked);
+    if(m)sync(n);
+  }
+  pref.checked=read('rightSeekEnabled',false)===true;
+  pref.onchange=()=>{save('rightSeekEnabled',pref.checked);apply()};
+  apply();
   return {pulse,sync,get active(){return !!drag}};
 })();

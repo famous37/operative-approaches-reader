@@ -168,10 +168,18 @@ window.addEventListener('resize',stopScrollTween);
 function followScroll(){
  scrollTimer=0;
  if(scrollTween||!flowing()||!m||!positions.length||paper.hidden||edgeSeek.active)return;
- const mid=view.scrollTop+view.clientHeight/2;
- let k=positions.findIndex(p=>mid<p.top+p.height+5)+1;
- if(view.scrollTop<1)k=1;
- else if(!k||view.scrollTop+view.clientHeight>=view.scrollHeight-1)k=positions.length;
+ const top=view.scrollTop,h=view.clientHeight,mid=top+h/2;
+ let k;
+ if(top<1)k=1;
+ else if(top+h>=view.scrollHeight-1)k=positions.length;
+ else{
+   let lo=0,hi=positions.length-1;
+   while(lo<hi){
+     const i=(lo+hi)>>1,pos=positions[i];
+     if(mid<pos.top+pos.height+5)hi=i;else lo=i+1;
+   }
+   k=lo+1;
+ }
  edgeSeek.pulse(k);
  if(k===n||view.hasAttribute('aria-busy'))return;
  following=true;show(k);following=false;

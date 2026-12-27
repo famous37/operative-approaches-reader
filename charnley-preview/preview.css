@@ -86,11 +86,11 @@ body.dark{
 #book footer .toolbar #mark{color:var(--ink)}
 #book .toolbar #mark[aria-pressed=true]{color:var(--accent);background:var(--soft);border-radius:50%}
 #book #mark[aria-pressed=true] svg{fill:currentColor}
-#book #progress{width:calc(100% - 44px);left:22px;top:0;height:24px;min-height:24px;border:0;z-index:1}
-#book #progress::-webkit-slider-runnable-track{height:6px;background:linear-gradient(to right,var(--fill) var(--pos),var(--railTrack) var(--pos));border-radius:6px}
+#book #progress{width:calc(100% - 44px);left:22px;top:-4px;height:30px;min-height:30px;border:0;z-index:1}
+#book #progress::-webkit-slider-runnable-track{height:6px;background:var(--cuts,none),linear-gradient(to right,var(--fill) var(--pos),var(--railTrack) var(--pos));border-radius:6px}
 #book #progress::-webkit-slider-thumb{height:16px;width:5px;margin-top:-5px;background:var(--fill);border-radius:3px;box-shadow:0 0 0 3px var(--surface);border:0}
-#book #progress::-moz-range-track{background:var(--railTrack);height:6px;border-radius:6px}
-#book #progress::-moz-range-progress{background:var(--fill);height:6px}
+#book #progress::-moz-range-track{background:var(--cuts,none),var(--railTrack);height:6px;border-radius:6px}
+#book #progress::-moz-range-progress{background:var(--cuts,none),var(--fill);height:6px}
 #book #progress::-moz-range-thumb{height:16px;width:5px;background:var(--fill);border-radius:3px;box-shadow:0 0 0 3px var(--surface);border:0}
 
 #book #pageHint,#book #status{border-radius:18px;color:var(--ink);background:var(--surface);box-shadow:var(--lift)}
@@ -319,7 +319,7 @@ dialog .dialogtop #backJump:disabled{display:none}
 
  #book header{min-height:44px;padding:2px 5px}
  #book footer{padding:18px 6px 2px}
- #book #progress{top:-3px;height:21px;min-height:21px}
+ #book #progress{top:-5px;height:24px;min-height:24px}
  #book footer .toolbar #jumpOpen{min-height:40px}
  dialog:is(#panel,#viewSettings,#jump){max-height:96dvh;margin:auto;padding:8px 12px;overflow:auto}
  #panel .dialogtop,#panel #searchForm,#panel .tabs,#panel #tocTools{margin:0}

@@ -35,11 +35,11 @@
     const update=()=>{if(n===k&&location.hash!=='#p='+k)try{history.replaceState(null,'','#p='+k)}catch{}};
     if(flowing())addressTimer=setTimeout(update,100);else update();
   }
-  show=async function(p){
+  show=async function(p,point=null){
     if(!m||!Number.isFinite(Number(p)))return;
     const target=Math.max(1,Math.min(m.pages.length,Math.trunc(Number(p))));
     const previous=lastVisible,tracking=following;
-    if(target===previous&&!view.hasAttribute('aria-busy')&&!paper.hidden){n=target;controls();return}
+    if(target===previous&&!view.hasAttribute('aria-busy')&&!paper.hidden){n=target;controls();if(point)positionOnOpen(false,point);return}
     const t=++seq;
     if(!tracking){stopScrollTween();resetMotion()}
     busy=!tracking;
@@ -57,7 +57,10 @@
       for(let attempt=0;;attempt++){
         const plan=pagePlan(target);
         try{
-          pages=await Promise.all(plan.map(s=>nativePages.request(s)));
+          // During a fling, a neighbor can still be on screen after LRU eviction.
+          const adjacent=tracking&&stage.querySelector('.neighbor[data-k="'+target+'"] canvas');
+          if(adjacent&&adjacent.dataset.frame===plan[0].key)pages=[adjacent];
+          else pages=await Promise.all(plan.map(s=>nativePages.request(s)));
           if(t!==seq)return;
           if(plan.map(s=>s.key).join('/')!==pagePlan(target).map(s=>s.key).join('/')){
             if(attempt<2)continue;
@@ -73,7 +76,7 @@
       }
       const old=previous&&!paper.hidden&&target!==previous?outgoing():null;
       const startTop=view.scrollTop;
-      const canGlide=flowing()&&!tracking&&!motion.matches&&zoom<=1.01&&Math.abs(previous-target)===1;
+      const canGlide=!point&&flowing()&&!tracking&&!motion.matches&&zoom<=1.01&&Math.abs(previous-target)===1;
       $('hits').replaceChildren();$('links').replaceChildren();
       const oldPage=$('pageSurface');
       nativePages.mount(pages[0]);
@@ -82,7 +85,7 @@
       try{fit()}finally{preparedRight=null}
       img.alt='Сторінка '+target;
       lastVisible=target;status.hidden=true;
-      controls();edgeSeek.sync(target);positionOnOpen(tracking);savePage(target);
+      controls();edgeSeek.sync(target);positionOnOpen(tracking,point);savePage(target);
       if(canGlide&&Math.abs(view.scrollTop-startTop)<=view.clientHeight*2)glideToPage(startTop,view.scrollTop);
       old?.();
       links(target,t);paintHits();waitForReading();nativePages.warm(target);

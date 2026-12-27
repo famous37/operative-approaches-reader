@@ -10,6 +10,7 @@ function refreshFrames(){
   pageFrames=m.pages.map(p=>cropped&&p.crop?p.crop:{x:0,y:0,width:p.width,height:p.height});
 }
 function setupPages(){
+  indexSections();
   refreshFrames();
   if(resume&&Boolean(resume.cropped)!==cropped)resume=null;
   fitMode='height';
@@ -17,20 +18,22 @@ function setupPages(){
     zoom=Math.max(.75,Math.min(5,resume.z));fitMode=resume.mode;
   }
 }
-function storePosition(){
-  if(!m||paper.hidden||view.hasAttribute('aria-busy')||!view.clientWidth||!view.clientHeight||!fitted||fitted.n!==n)return;
+function readingPoint(){
+  if(!m||paper.hidden||view.hasAttribute('aria-busy')||!view.clientWidth||!view.clientHeight||!fitted||fitted.n!==n)return null;
   const w=view.clientWidth,h=view.clientHeight;
-  save('fullPagePosition',{p:n,cropped,z:zoom,mode:fitMode,w,h,layout:chosenLayout,left:view.scrollLeft,top:view.scrollTop,a:readAnchor(w/2,h/2)});
+  return {p:n,cropped,z:zoom,mode:fitMode,w,h,layout:chosenLayout,left:view.scrollLeft,top:view.scrollTop,a:readAnchor(w/2,h/2)};
+}
+function storePosition(){
+  const point=readingPoint();
+  if(point)save('fullPagePosition',point);
 }
 function queuePosition(){clearTimeout(positionTimer);positionTimer=setTimeout(storePosition,140)}
-function positionOnOpen(tracking){
-  const saved=resume;resume=null;
-  if(saved?.p===n&&saved.a&&Number.isFinite(saved.a.fx)&&Number.isFinite(saved.a.fy)){
-    if(saved.layout===chosenLayout&&saved.w===view.clientWidth&&saved.h===view.clientHeight)view.scrollTo(saved.left,saved.top);
+function positionOnOpen(tracking,point){
+  const saved=point??resume;resume=null;
+  if(saved?.p===n&&Boolean(saved.cropped)===cropped&&saved.a&&Number.isFinite(saved.a.fx)&&Number.isFinite(saved.a.fy)){
+    if(saved.layout===chosenLayout&&saved.z===zoom&&saved.mode===fitMode&&saved.w===view.clientWidth&&saved.h===view.clientHeight)view.scrollTo(saved.left,saved.top);
     else restoreAnchor(saved.a,view.clientWidth/2,view.clientHeight/2);
   }else if(!tracking)centerPageStart();
-  const current=document.querySelector('#parts [aria-current]');
-  if(current&&$('rail').offsetWidth)current.scrollIntoView({block:'nearest',behavior:'instant'});
   queuePosition();
 }
 view.addEventListener('scroll',queuePosition,{passive:true});

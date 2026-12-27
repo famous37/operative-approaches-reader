@@ -51,6 +51,23 @@ with sync_playwright() as pw:
         assert p.evaluate("document.body.classList.contains('dark')")
         assert p.evaluate('view.scrollWidth<=view.clientWidth+2')
         snap(str(w))
+        assert p.evaluate("$('fastNav').hidden && $('fastGrip').tabIndex===-1 && !$('rail').offsetWidth && !$('parts').children.length")
+        print('Chapters',w,p.evaluate("[chapters.length,sectionName(208),uiProgress.style.getPropertyValue('--cuts').length]"))
+        assert p.evaluate("chapters.length>=16 && uiProgress.style.getPropertyValue('--cuts')!==''")
+        if w==1280:
+            bar=p.locator('#progress').bounding_box()
+            p.mouse.move(bar['x']+bar['width']*.71,bar['y']+bar['height']/2)
+            p.wait_for_selector('#pageHint')
+            assert p.evaluate("n===208 && hint.textContent.includes(sectionName(208)) && !scrubbing")
+            p.mouse.move(500,400)
+            p.wait_for_selector('#pageHint',state='hidden')
+            p.focus('#progress')
+            other=p.evaluate('chapters[byPage[n]+1].page')
+            p.keyboard.press('Shift+ArrowRight')
+            ready(other)
+            p.click('#returnPage')
+            ready(208)
+            print("Desktop chapter navigation and hover passed")
         assert p.evaluate('''async()=>{const orig=await (await fetch('manifest.json')).json();
           return zoom===1 && m.pages.length===293 && m.pages.every((g,i)=>!('box' in g)&&g.width===orig.pages[i].width&&g.height===orig.pages[i].height)
           && getComputedStyle($('pageSurface')).filter==='none' && !$('trimMargins').checked && pageFrames.every((g,i)=>g.width===orig.pages[i].width&&g.height===orig.pages[i].height)
@@ -173,12 +190,17 @@ with sync_playwright() as pw:
         p.click('#resetDisplay')
         p.click('#filters summary')
         p.click('#guide summary')
-        assert p.locator('.shortcuts div').count()==11
+        assert p.locator('.shortcuts div').count()==13
         p.click('#guide summary')
         p.click('#darkTheme')
         assert not p.evaluate("document.body.classList.contains('dark')")
         p.click('#trimMargins')
         p.click('#pinBars')
+        assert not p.is_checked('#showEdge')
+        if w>=1000:
+            assert not p.is_checked('#showChapters')
+            p.check('#showChapters')
+        else:assert not p.is_visible('#showChapters')
         if w==390:inspect_ui('light','#viewSettings')
         assert not p.evaluate("$('filters').open")
         p.click('#viewSettingsClose')
@@ -193,6 +215,7 @@ with sync_playwright() as pw:
         p.evaluate('view.scrollTop=positions[208].top-48')
         ready(209)
         if w>=760:
+            assert p.is_checked('#showChapters') and p.is_visible('#rail')
             choose('spread')
             p.wait_for_selector('[data-rendered="210"]')
             p.keyboard.press('ArrowRight')
@@ -238,7 +261,7 @@ with sync_playwright() as pw:
         p.evaluate("revealBars()")
         p.wait_for_timeout(330)
         for back in [False,True]:
-            p.evaluate("(back)=>{jumps=back?[208]:[];controls()}",back)
+            p.evaluate("(back)=>{jumps=back?[{p:208}]:[];controls()}",back)
             result=p.evaluate("""()=>{
                const box=id=>$(id).getBoundingClientRect(),a=box('printed'),button=box('jumpOpen'),
                  footer=document.querySelector('footer').getBoundingClientRect(),c=getComputedStyle($('printed'));
@@ -408,14 +431,31 @@ with sync_playwright() as pw:
            return [r.left+r.width/2,r.top+r.height/2,$('fastNav').offsetHeight-r.height]}""")
     flick()
     ready(18)
+    assert p.evaluate("$('fastNav').hidden && !$('fastNav').classList.contains('visible') && !edgeSeek.active")
+    p.evaluate('revealBars()')
+    p.click('#viewSettingsOpen')
+    p.check('#showEdge')
+    p.click('#viewSettingsClose')
+    p.reload()
+    ready(18)
+    assert p.evaluate("$('showEdge').checked && !$('fastNav').hidden")
+    p.evaluate('show(17)')
+    ready(17)
+    flick()
+    ready(18)
     p.wait_for_selector('#fastNav.visible')
     x,y,travel=handle()
     print("Vertical page swipe",x,y,travel)
-    assert 340<x<370 and travel>500
+    assert 340<x<=370 and travel>500
+    assert p.evaluate('''()=>{
+        const r=document.querySelector('#fastGrip .grip').getBoundingClientRect(),g=$('fastGrip').getBoundingClientRect();
+        return r.right===innerWidth && r.width<=16 && r.height<=36 && g.width>=44 && g.height>=44;
+    }''')
     finger('Start',x,y)
     for i in range(1,6):finger('Move',x-18*i,y+travel*190/292*i/5)
     p.wait_for_selector('#fastNav.seeking')
-    p.wait_for_timeout(180)
+    p.wait_for_function("+$('fastGrip').getAttribute('aria-valuenow')===208")
+    assert p.evaluate("getComputedStyle($('fastNav'),'::before').right==='0px'")
     print("Tip",p.evaluate("[n,$('fastGrip').getAttribute('aria-valuenow'),$('fastTip').textContent]"))
 
     data=p.screenshot(clip=dict(x=62,y=int(y+travel*190/292)-60,width=328,height=120),type='jpeg',quality=88)
@@ -423,7 +463,7 @@ with sync_playwright() as pw:
     assert p.evaluate("n===18 && +$('fastGrip').getAttribute('aria-valuenow')===208 && $('fastTip').textContent.includes('192')")
     finger('End')
     ready(208)
-    assert p.evaluate('jumps.at(-1)===18')
+    assert p.evaluate('jumps.at(-1).p===18')
     x,y,_=handle()
     finger('Start',x,y)
     finger('Move',x-60,20)
@@ -478,6 +518,46 @@ with sync_playwright() as pw:
     p.wait_for_timeout(310)
     assert p.evaluate("n===1 && view.scrollTop===0")
     print("Continuous fling, stop, capture and endpoints passed")
+    p.evaluate("revealBars()")
+    p.click('#viewSettingsOpen')
+    p.uncheck('#showEdge')
+    p.click('#viewSettingsClose')
+    p.evaluate('show(70)')
+    ready(70)
+    p.wait_for_timeout(340)
+    p.evaluate("view.scrollTop=positions[69].top+32;revealBars()")
+    p.wait_for_timeout(360)
+    original=p.evaluate("[n,view.scrollTop]")
+    assert original[0]==70 and p.evaluate("$('fastNav').hidden")
+    bar=p.locator('#progress').bounding_box()
+    y=bar['y']+bar['height']/2
+    def horizontal(k):return bar['x']+2.5+(bar['width']-5)*(k-1)/292
+    seq_before=p.evaluate("seq")
+    finger('Start',horizontal(70),y)
+    for k in [100,140,154,178,208]:finger('Move',horizontal(k),y)
+    p.wait_for_function("!hint.hidden && hint.textContent.includes('XIII.')")
+    print("Bottom hint",p.evaluate("[n,seq,uiProgress.value,hint.textContent]"))
+    assert p.evaluate("seq") == seq_before
+    assert p.evaluate('''()=>{
+       const k=uiProgress.valueAsNumber,r=hint.getBoundingClientRect();
+       return scrubbing && n===70 && Math.abs(k-208)<=1 && hint.innerText.includes(sectionName(k)) &&
+         hint.innerText.includes(pageName(k)) && hint.innerText.includes(k+' / 293') &&
+         r.left>=0 && r.right<=innerWidth && r.bottom<uiProgress.getBoundingClientRect().top;
+    }''')
+    target=int(p.input_value('#progress'))
+    data=p.screenshot(clip=dict(x=0,y=620,width=390,height=224),type='jpeg',quality=90)
+    print("UILOOKseek",base64.b64encode(data).decode())
+    finger('End')
+    ready(target)
+    assert p.evaluate("hint.hidden && !scrubbing && seq") == seq_before+1
+    p.click('#returnPage')
+    ready(70)
+    p.wait_for_timeout(260)
+    assert p.evaluate('[n,view.scrollTop]')==original
+    print('Chapter preview, single commit and exact return passed',original)
+    p.reload()
+    ready(70)
+    assert p.evaluate("$('fastNav').hidden && !$('showEdge').checked")
     assert not errors,errors
     p.close()
     browser.close()

@@ -20,7 +20,7 @@ def patch(file,changes):
         assert a in text,(file,a)
         text=text.replace(a,b)
     (out/file).write_text(text)
-prefs='<div class="prefs"><label>Темна тема<input type="checkbox" role="switch" id="darkTheme"></label><label>Обрізати білі поля<input type="checkbox" role="switch" id="trimMargins" autocomplete="off"></label><label>Закріпити панелі<input type="checkbox" role="switch" id="pinBars"></label></div>'
+prefs='<div class="prefs"><label>Темна тема<input type="checkbox" role="switch" id="darkTheme"></label><label>Обрізати білі поля<input type="checkbox" role="switch" id="trimMargins" autocomplete="off"></label><label class="wideRailPref">Панель розділів<input type="checkbox" role="switch" id="showChapters" autocomplete="off" aria-controls="rail"></label><label>Повзунок праворуч<input type="checkbox" role="switch" id="showEdge" autocomplete="off" aria-controls="fastNav"></label><label>Закріпити панелі<input type="checkbox" role="switch" id="pinBars"></label></div>'
 prefs+='''
 <div class="settings-section-title" id="layoutTitle">Перегляд</div>
 <div id="layoutMode" role="radiogroup" aria-labelledby="layoutTitle">
@@ -38,11 +38,13 @@ patch('index.html',[
  ('</body>',read('jump.html')+'</body>'),
  ('#eef1f5','#0d1923'),('<body>','<body class="dark">'),('<title>','<title>Чарнлі · Тест · '),
  ('Вигляд сторінки','Налаштування читання'),
+ ('id="pageHint" hidden role="status"', 'id="pageHint" hidden aria-hidden="true"'),
+ ('id="progress" min="1"', 'id="progress" aria-keyshortcuts="Shift+ArrowRight Shift+ArrowLeft" min="1"'),
  ('<div class="settings-section-title">Відображення сторінки</div>','<details id="filters"><summary>Яскравість і контраст</summary>'),
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-10')])
+ ('charnley-722-20261226','charnley-preview-11')])
 engine=out/'chunk-engine.js'
 core=engine.read_text()
 core=core[:core.index('function cancelRender()')]+core[core.index('async function dispose('):core.index('async function invalidate(')]
@@ -157,6 +159,11 @@ replace_block("function settle(){","function tapZoom(", "")
 replace_block("  }else if(g.type==='swipe'&&!motion.matches){","function flush(){","  }\n}\n")
 text=text.replace("  window.aoNative.attach(surface);","").replace("settle();","").replace("paper.style.translate='';","")
 text=text.replace("if(!m||paper.hidden||!view.clientWidth", "if(view.dataset.preparing||!m||paper.hidden||!view.clientWidth")
+replace_block("uiProgress.oninput=", "$('page').addEventListener('focus'", read('navigation.js')+'\n')
+replace_block("function sectionName(i){","function excerpt(","")
+replace_block(" header.insertAdjacentHTML('afterbegin','<button id=\"expandRail", " $('toc').innerHTML=book", "")
+replace_block(" const parts=[],buttons=[];", " $('allMarks').onclick=",read('rail.js')+'\n')
+replace_block("  buttons.forEach((b,k)=>{","  if(!scrubbing)paintTrack(n);","  updateRail();\n")
 replace_block("function drift(end){","const opts={capture:true,passive:false}",read("gestures.js")+"\n")
 text=text.replace("e.target.closest('input,textarea,select,[contenteditable=", "e.target.closest('#fastGrip,input,textarea,select,[contenteditable=")
 text=text.replace("if(!m||paper.hidden||!Number.isFinite(value))", "if(view.dataset.preparing||!m||paper.hidden||!Number.isFinite(value))")
@@ -166,6 +173,16 @@ text=text.replace("x.textContent='×';", """x.innerHTML='<svg aria-hidden="true"
 patch(file,[
  ("$('trimMargins').addEventListener('change',()=>queueMicrotask(()=>rememberPosition()));","$('trimMargins').addEventListener('trimchange',()=>rememberPosition());"),
  ("dialog.addEventListener('close',()=>{revealBars();waitForReading()});","dialog.addEventListener('close',()=>{if(!dialog.open){revealBars();waitForReading()}});"),
+ ("if(!m)return;initParts();","if(!m)return;"),
+ ("$('mark').textContent=marked?'★':'☆';",""),
+ ("$('mark').innerHTML=flag;", "if(!$('mark').firstElementChild)$('mark').innerHTML=flag;"),
+ ("uiProgress.setAttribute('aria-valuetext','Сторінка '+n+' із '+m.pages.length);",""),
+ ("pageName(p)+' · аркуш '+p+' із '+m.pages.length","seekLabel(p)"),
+ ("if(a){jumps.push(n);if(jumps.length>50)jumps.shift()}","if(a)rememberJump(Number(a.hash.slice(3)))"),
+ ("if(n!==node.page){jumps.push(n);if(jumps.length>50)jumps.shift()}","rememberJump(node.page);"),
+ ("jumps.push(n);","jumps.push({p:n,place:readingPoint()});"),
+ ("const p=jumps.pop();panel.close();show(p)","const {p,place}=jumps.pop();panel.close();show(p,place)"),
+ ("pageName(jumps.at(-1))","pageName(jumps.at(-1).p)"),
  ("panel.onclose=()=>{searchSeq++}", "panel.onclose=()=>{if(!panel.open)searchSeq++}"),
  ("M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m6 0 4-1","M12 6.25C9 4.4 5.6 4 2.5 5v13.5c3.1-1 6.5-.6 9.5 1.25 3-1.85 6.4-2.25 9.5-1.25V5C18.4 4 15 4.4 12 6.25v13.5M6 9l2.5.6M18 9l-2.5.6"),
  ("M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z","M7.5 3.25h9a2 2 0 0 1 2 2v15.5L12 16.8l-6.5 3.95V5.25a2 2 0 0 1 2-2Z")
