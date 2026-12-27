@@ -1,0 +1,21 @@
+name: Check live library navigation
+on:
+  push:
+    paths: ['.github/workflows/check-library-v16.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: reader-v16
+          persist-credentials: false
+      - run: |
+          pip install -q pymupdf pillow playwright
+          playwright install chromium >/dev/null
+      - run: python -u reader-v16/public_test.py
+# 1
