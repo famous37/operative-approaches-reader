@@ -58,7 +58,7 @@ patch('index.html',[
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-14')])
+ ('charnley-722-20261226','charnley-preview-15')])
 engine=out/'chunk-engine.js'
 core=engine.read_text()
 core=core[:core.index('function cancelRender()')]+core[core.index('async function dispose('):core.index('async function invalidate(')]

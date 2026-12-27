@@ -757,6 +757,10 @@ with sync_playwright() as pw:
     old=p.locator('header').bounding_box()['height']+p.locator('footer').bounding_box()['height']
     settings()
     assert p.is_checked('#byRotation')
+    assert 'повороту екрана' in p.inner_text('#rotationHelp')
+    assert 'рентгенограм' not in p.inner_text('#rotationHelp')
+    assert 'рентгенограм' in p.text_content('#filters .settings-note')
+    print('EXTRA Reader preferences and image adjustment help are distinct')
     p.press('#panelOpacity','End')
     p.check('#compactBars')
     p.click('#uiMore')

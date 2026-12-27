@@ -52,7 +52,7 @@
    ['Пробіл','Показати або сховати панелі'],
    ['F / Esc','Увійти в режим читання або вийти']
   ].map(([key,help])=>'<div><span>'+key+'</span><span>'+help+'</span></div>').join('')+'</div>');
- $('viewSettings').querySelector('.settings-note').textContent='Для перегляду рентгенограм і клінічних зображень виберіть «Оригінал».';
+ $('filters').querySelector('.settings-note').textContent='Для перегляду рентгенограм і клінічних зображень виберіть «Оригінал».';
  $('i-prev').innerHTML='<path d="M20 12H4.5m6.75-6.75L4.5 12l6.75 6.75"/>';
  $('i-next').innerHTML='<path d="M4 12h15.5m-6.75-6.75L19.5 12l-6.75 6.75"/>';
  $('i-close').innerHTML='<path d="M6 6l12 12M18 6 6 18"/>';

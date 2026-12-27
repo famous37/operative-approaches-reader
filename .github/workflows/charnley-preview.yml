@@ -67,9 +67,13 @@ jobs:
           set -eo pipefail
           root='https://famous37.github.io/operative-approaches-reader/charnley/preview'
           for i in {1..12}; do
-            if curl -fsSL "$root/?v=$GITHUB_SHA" | grep 'charnley-preview-14' >/dev/null; then
+            if curl -fsSL "$root/?v=$GITHUB_SHA" | grep 'charnley-preview-15' >/dev/null; then
               curl -fsSL "$root/reader-index.json?v=$GITHUB_SHA" | python -c "import json,sys; assert len(json.load(sys.stdin)['pages'])==293"
               curl -fsSL "$root/reader-native.js?v=$GITHUB_SHA" | grep 'function positionOnOpen' >/dev/null
+              for page in 1 208 293; do
+                curl --retry 2 -fsSL "$root/mini/$page.webp?v=$GITHUB_SHA" | python -c "import sys; data=sys.stdin.buffer.read(); assert data[:4]==b'RIFF' and data[8:12]==b'WEBP' and len(data)>100"
+              done
+              echo 'Public reader index and page thumbnails verified'
               exit 0
             fi
             sleep 6
