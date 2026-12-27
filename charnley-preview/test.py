@@ -872,11 +872,13 @@ with sync_playwright() as pw:
     p.emulate_media(reduced_motion='reduce')
     p.click('#toc')
     p.click('#tabSearch')
-    assert p.evaluate("""()=>{
-       const tabBar=document.querySelector('#panel .tabs');
-       return getComputedStyle(panel).animationName==='none' && getComputedStyle(tabBar,'::before').transitionDuration==='0s'
-        && getComputedStyle(document.querySelector('footer')).transitionDuration==='0s';
-    }""")
+    motion=p.evaluate("""()=>[
+       getComputedStyle($('panel')).animationName,
+       getComputedStyle(document.querySelector('#panel .tabs'),'::before').transitionDuration,
+       getComputedStyle(document.querySelector('footer')).transitionDuration
+    ]""")
+    print('SURFACE Reduced motion',motion)
+    assert motion==['none','0s','0s'],motion
     p.click('#close')
     p.set_viewport_size(dict(width=320,height=568))
     inset(24)

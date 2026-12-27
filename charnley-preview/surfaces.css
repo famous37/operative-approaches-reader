@@ -209,8 +209,10 @@ dialog:is(#panel,#viewSettings,#jump) .dialogactions{gap:1px}
  #panel #tocTools button:hover,dialog:is(#panel,#viewSettings,#jump) .dialogtop button:hover:before{background:var(--pressed);color:var(--accent)}
 }
 @media(prefers-reduced-motion:reduce){
- #panel .tabs button,#panel .tabs:before,#book :is(header,footer) button svg,dialog button svg,dialog[open],dialog[open]::backdrop{
-  animation:none;transition:none
+ /* Override the legacy .001ms fallback for controls only. */
+ #book :is(header,footer),#book :is(header,footer) *,dialog[open],dialog[open]::backdrop,
+ dialog[open] *,dialog[open] *::before,dialog[open] *::after{
+  animation:none!important;transition:none!important
  }
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
