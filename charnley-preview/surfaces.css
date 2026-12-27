@@ -109,7 +109,8 @@ body.dark.thin-tint #book footer .toolbar #jumpOpen :is(#printed,#total){color:w
 /* Keep content above the gesture strip, including the last item in the contents. */
 @media(max-width:600px),(max-height:480px){
  dialog:is(#panel,#viewSettings){
-  --rise:18px;width:calc(100% - 2 * var(--side-gap));max-width:760px;
+  --rise:2px;--sheet-start:.985;transform-origin:50% 70%;
+  width:calc(100% - 2 * var(--side-gap));max-width:760px;
   margin:auto auto var(--sheet-gap);
   max-height:calc(100dvh - var(--sheet-gap) - max(12px,var(--system-top)));
   padding:12px 10px;border-radius:26px;box-shadow:var(--surface-stroke),0 4px 22px #0002

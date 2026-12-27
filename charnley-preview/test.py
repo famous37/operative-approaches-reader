@@ -866,6 +866,8 @@ with sync_playwright() as pw:
     lower('dockLight')
     p.click('#viewSettingsOpen')
     safe('#viewSettings',34)
+    p.wait_for_timeout(240)
+    safe('#viewSettings',34)
     p.click('#viewSettingsClose')
     p.emulate_media(reduced_motion='reduce')
     p.click('#toc')
