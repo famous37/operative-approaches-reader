@@ -17,7 +17,7 @@ body{
  flex:none;min-height:44px;min-width:44px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;
  background:var(--chip);color:var(--accent);font-weight:600;line-height:1;padding:0;touch-action:manipulation
 }
-#uiText #uiReset{gap:5px;background:none;font-size:var(--ui-body);font-variant-numeric:tabular-nums;padding-inline:4px}
+#uiText #uiReset{min-width:5em;gap:5px;background:none;font-size:var(--ui-body);font-variant-numeric:tabular-nums;padding-inline:4px}
 #uiReset svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9}
 #uiText .gapRow{margin-top:0;gap:12px}
 #uiText #uiLess{font-size:var(--ui-body)}
@@ -26,7 +26,7 @@ body{
 #viewSettings #uiSize{height:44px;min-width:0;flex:1}
 #uiSize:focus-visible{outline-offset:1px;border-radius:9px}
 #viewSettings .settings-content{overflow-anchor:none}
-#viewSettings .presets button{font-size:var(--ui-body)}
+#viewSettings .presets button{flex:1 1 auto;font-size:var(--ui-body)}
 #viewSettings .prefs label,#viewSettings summary,#viewSettings .shortcuts span{overflow-wrap:anywhere}
 #viewSettings details summary{padding-block:6px}
 #viewSettings #layoutMode span{height:100%;line-height:1.25}
@@ -56,7 +56,7 @@ body{
 #panel .tabs button{padding-inline:4px}
 #panel #searchForm #search{min-width:0;flex:1}
 #panel #submitSearch{flex:none}
-#book #rail .railTop{font-size:var(--ui-label)}
+#book #status,#book #rail .railTop{font-size:var(--ui-label)}
 #book #rail #parts button,#book #rail #allMarks{font-size:var(--ui-label);overflow-wrap:anywhere}
 #book #rail #parts button span,#book #rail #allMarks span,#book #rail small{font-size:var(--ui-caption)}
 #book header :is(#toc,#quickSearch){font-size:var(--ui-label)}
@@ -64,7 +64,7 @@ body{
 #book .toolbar #jumpOpen{container-type:inline-size}
 @supports (width:1cqi){
  #book .toolbar #jumpOpen #total{font-size:min(var(--ui-caption),13.2cqi)}
- #book .toolbar #jumpOpen #printed{font-size:min(var(--ui-label),17cqi)}
+ #book .toolbar #jumpOpen #printed{font-size:min(var(--ui-label),16cqi)}
 }
 @media(min-width:900px){
  #book header .heading h1{font-size:calc(17px * var(--ui))}

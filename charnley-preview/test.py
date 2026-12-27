@@ -601,6 +601,8 @@ with sync_playwright() as pw:
         p.evaluate('revealBars()')
         p.wait_for_timeout(320)
         print('TYPE 125%',ww,hh,sizes())
+        assert sizes()==[value*1.25 for value in default]
+        assert p.evaluate("""()=>getComputedStyle($('fastTip').querySelector('strong')).fontSize==='17.5px'""")
         fits('header, footer, #total, #toc, #quickSearch')
         p.click('#viewSettingsOpen')
         fits('#viewSettings,.settings-content,.prefs label,#uiText,#uiReset,#layoutMode span,.dialogtop')
@@ -632,6 +634,7 @@ with sync_playwright() as pw:
     p.click('#viewSettingsOpen')
     p.press('#uiSize','Home')
     assert p.is_disabled('#uiLess') and p.input_value('#uiSize')=='90'
+    assert all(abs(a-b*.9)<.01 for a,b in zip(sizes(),default))
     p.click('#uiReset')
     assert p.input_value('#uiSize')=='100' and sizes()==default
     p.click('#viewSettingsClose')
@@ -642,6 +645,20 @@ with sync_playwright() as pw:
     p.reload()
     ready(104)
     assert p.input_value('#uiSize')=='100'
+    assert not errors,errors
+    p.set_viewport_size(dict(width=320,height=568))
+    choose('spread')
+    p.evaluate('rememberJump(208);show(208)')
+    ready(208)
+    p.evaluate('revealBars()')
+    p.click('#viewSettingsOpen')
+    p.press('#uiSize','End')
+    p.click('#viewSettingsClose')
+    p.wait_for_timeout(320)
+    print('TYPE narrow spread',p.inner_text('#printed'),p.inner_text('#total'))
+    assert p.is_visible('#returnPage') and p.inner_text('#printed')=='с. 192–193'
+    inspect_ui('typeSpread','footer')
+    fits('footer, #printed, #total')
     assert not errors,errors
     print('TYPE scale limits, reset, tabs, contents, search, page settings and reload passed')
     p.close()
