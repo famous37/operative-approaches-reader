@@ -563,5 +563,87 @@ with sync_playwright() as pw:
     assert p.evaluate("$('fastNav').hidden && !$('showEdge').checked")
     assert not errors,errors
     p.close()
+
+    # Typography should be personal to this preview and independent of the page settings.
+    p=browser.new_page(viewport=dict(width=390,height=844),has_touch=True,is_mobile=True)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.set_default_timeout(6000)
+    p.goto(url+'#p=104')
+    ready(104)
+    p.evaluate("revealBars();zoomAt(1.5)")
+    p.wait_for_timeout(360)
+    def sizes():
+        return p.evaluate("""()=>['#tabToc','#tabSearch','#tabMarks','#tocLocate','#uiTitle','#pageHint strong'].map(s=>parseFloat(getComputedStyle(document.querySelector(s)).fontSize))""")
+    def fits(selector):
+        bad=p.locator(selector).evaluate_all("""els=>els.filter(el=>el.clientWidth>0 && el.scrollWidth>el.clientWidth+1)
+           .map(el=>[el.id||el.className,el.textContent.slice(0,24),el.scrollWidth,el.clientWidth])""")
+        if bad: print("TYPE overflow",bad[:8],flush=True)
+        assert not bad,(selector,bad[:5])
+    default=sizes()
+    print('TYPE default',default)
+    assert default==[15,15,15,14,15,14]
+    assert p.input_value('#uiSize')=='100'
+    p.click('#viewSettingsOpen')
+    p.click('#uiLess')
+    assert p.input_value('#uiSize')=='95'
+    p.click('#uiMore')
+    p.press('#uiSize','End')
+    assert p.is_disabled('#uiMore') and p.inner_text('#uiValue')=='125%'
+    assert sizes()==[value*1.25 for value in default]
+    p.click('#viewSettingsClose')
+    assert p.evaluate("[n,zoom,chosenLayout,cropped]")==[104,1.5,'single',False]
+    p.reload()
+    ready(104)
+    assert p.input_value('#uiSize')=='125' and p.evaluate("zoom===1.5")
+    for ww,hh in [(320,568),(390,844),(844,390),(1280,840)]:
+        p.set_viewport_size(dict(width=ww,height=hh))
+        p.evaluate('revealBars()')
+        p.wait_for_timeout(320)
+        print('TYPE 125%',ww,hh,sizes())
+        fits('header, footer, #total, #toc, #quickSearch')
+        p.click('#viewSettingsOpen')
+        fits('#viewSettings,.settings-content,.prefs label,#uiText,#uiReset,#layoutMode span,.dialogtop')
+        if ww==320:inspect_ui('typeSettings','#viewSettings')
+        p.click('#filters summary')
+        fits('#viewSettings,.presets button,.adjust-label,#resetDisplay')
+        p.click('#filters summary')
+        p.click('#viewSettingsClose')
+        p.click('#toc')
+        p.click('#tabToc')
+        p.wait_for_selector('.toc-go-title')
+        fits('#panel, #panel .tabs button, #tocTools button, #tocLocation, #entries, .toc-go, .toc-page')
+        assert p.evaluate("""()=>[...document.querySelectorAll('.toc-page')].some(el=>el.textContent==='Арк. 13') &&
+         [...document.querySelectorAll('.toc-page')].some(el=>el.textContent==='с. 88')""")
+        p.click('#tocCollapse')
+        if ww==320:inspect_ui('typeToc','#panel')
+        p.click('#tabSearch')
+        p.fill('#search','рис. 149')
+        p.click('#submitSearch')
+        p.wait_for_selector('.entry-row .pnum')
+        fits('#searchForm, #submitSearch, #entries, .entry-row, .entry-row button, .entry-row .pnum')
+        if ww==390:inspect_ui('typeSearch','#panel')
+        p.click('#tabMarks')
+        fits('#panel .tabs button')
+        p.click('#tabToc')
+        p.click('#close')
+        assert p.evaluate("[n,zoom,chosenLayout,cropped]")==[104,1.5,'single',False]
+    p.evaluate('revealBars()')
+    p.click('#viewSettingsOpen')
+    p.press('#uiSize','Home')
+    assert p.is_disabled('#uiLess') and p.input_value('#uiSize')=='90'
+    p.click('#uiReset')
+    assert p.input_value('#uiSize')=='100' and sizes()==default
+    p.click('#viewSettingsClose')
+    p.reload()
+    ready(104)
+    assert p.input_value('#uiSize')=='100' and p.evaluate("zoom===1.5 && !cropped")
+    p.evaluate("localStorage.setItem(KEY+'uiPercent','5000')")
+    p.reload()
+    ready(104)
+    assert p.input_value('#uiSize')=='100'
+    assert not errors,errors
+    print('TYPE scale limits, reset, tabs, contents, search, page settings and reload passed')
+    p.close()
     browser.close()
 print('All preview checks passed.')

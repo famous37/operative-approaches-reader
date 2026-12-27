@@ -72,9 +72,9 @@ body.dark{
  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%;
  text-align:center;line-height:1.3;font-variant-numeric:tabular-nums
 }
-#book .toolbar #printed{font-size:15px;font-weight:600;color:var(--ink)}
-#book .toolbar #total{font-size:12px;font-weight:400;color:var(--muted)}
-#currentLabel{margin:0 4px 16px;font-size:15px;line-height:1.4;color:var(--accent);overflow-wrap:anywhere}
+#book .toolbar #printed{font-size:var(--ui-label);font-weight:600;color:var(--ink)}
+#book .toolbar #total{font-size:var(--ui-caption);font-weight:400;color:var(--muted)}
+#currentLabel{margin:0 4px 16px;font-size:var(--ui-label);line-height:1.4;color:var(--accent);overflow-wrap:anywhere}
 #jump[open] #jumpForm{flex:none}
 #book #pageHint{max-width:96%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 #book #zoomControls{background:var(--chip);border-radius:16px;padding:0 2px}
@@ -105,8 +105,8 @@ body.dark{
  #book #rail #parts{overflow:auto;flex:1;min-height:0}
 }
 #book #rail #allMarks{margin:10px 0 3px}
-#book #rail small{font-size:11px}
-#book #rail #parts button,#allMarks{border-radius:16px;line-height:1.4;font-size:14px}
+#book #rail small{font-size:var(--ui-counter)}
+#book #rail #parts button,#allMarks{border-radius:16px;line-height:1.4;font-size:var(--ui-body)}
 #book #parts button[aria-current],#panel #entries .toc-node[data-current=true]{background:var(--soft);box-shadow:none;border-radius:16px;color:var(--accent)}
 #book #parts button span{font-variant-numeric:tabular-nums}
 #book #rail #allMarks{background:var(--panelTint);box-shadow:none;border-radius:26px;padding-inline:16px}
@@ -114,7 +114,7 @@ body.dark{
 dialog:is(#panel,#viewSettings,#jump){border-radius:32px;padding:12px 16px 16px;max-height:calc(100dvh - 28px);box-shadow:inset 0 0 0 1px var(--rim),inset 0 1px 0 var(--lip),0 10px 32px #0003;overflow:hidden}
 dialog:is(#panel,#viewSettings,#jump)::backdrop{background:#04122557;backdrop-filter:none;-webkit-backdrop-filter:none}
 dialog:is(#panel,#viewSettings,#jump) .dialogtop{flex:none;padding:0 0 9px 5px;border:0;min-height:50px}
-dialog .dialogtop strong{font-size:20px;line-height:1.25;letter-spacing:-.02em;font-weight:600}
+dialog:is(#panel,#viewSettings,#jump) .dialogtop strong{min-width:0;overflow-wrap:anywhere;font-size:var(--ui-heading);line-height:1.25;letter-spacing:-.02em;font-weight:600}
 dialog .dialogtop :is(#close,#viewSettingsClose,#jumpClose){position:relative;background:none!important;box-shadow:none!important}
 dialog .dialogtop :is(#close,#viewSettingsClose,#jumpClose)::before{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--chip);box-shadow:none}
 dialog .dialogtop :is(#close,#viewSettingsClose,#jumpClose) svg{position:relative;width:19px;height:19px;stroke-width:2}
@@ -128,7 +128,7 @@ dialog .dialogtop #backJump:disabled{display:none}
 #viewSettings .prefs{display:grid;gap:3px;background:none;box-shadow:none;padding:0}
 #viewSettings .prefs label,#viewSettings details summary{
  display:flex;align-items:center;justify-content:flex-start;gap:13px;cursor:pointer;
- color:var(--ink);font-size:15px;font-weight:500;line-height:1.35;min-height:54px;position:relative
+ color:var(--ink);font-size:var(--ui-label);font-weight:500;line-height:1.35;min-height:54px;position:relative
 }
 #viewSettings .prefs label{padding:7px 14px;background:var(--panelTint);border-radius:6px}
 #viewSettings .prefs label:first-child{border-radius:20px 20px 5px 5px}
@@ -158,7 +158,7 @@ dialog .dialogtop #backJump:disabled{display:none}
 #layoutMode input{appearance:none;opacity:0;margin:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;z-index:1;touch-action:manipulation}
 #layoutMode span{
  pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;
- min-height:66px;padding:7px 2px;color:var(--ink);font-size:13px;font-weight:500;
+ min-height:66px;padding:7px 2px;color:var(--ink);font-size:var(--ui-body);font-weight:500;
  border-radius:7px;background:var(--panelTint);box-shadow:inset 0 0 0 1px var(--line)
 }
 #layoutMode svg{width:28px;height:24px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
@@ -171,33 +171,33 @@ dialog .dialogtop #backJump:disabled{display:none}
 @media(prefers-reduced-motion:no-preference){
  #layoutMode span{transition:background-color .18s var(--ease),border-radius .2s var(--ease),transform .15s}
 }
-@media(max-width:359px){#layoutMode span{font-size:12px;min-height:60px}}
+@media(max-width:359px){#layoutMode span{font-size:var(--ui-small);min-height:60px}}
 #gutter{background:var(--panelTint);border-radius:18px;margin-top:5px;padding:13px 14px 7px;box-shadow:inset 0 0 0 1px var(--line)}
-#gutter label{font-size:14px;font-weight:500}
+#gutter label{font-size:var(--ui-body);font-weight:500}
 #gapValue{white-space:nowrap;font-weight:600}
 .gapRow{display:flex;align-items:center;gap:14px;margin-top:4px}
 #flushPages{width:44px;min-height:40px;border-radius:14px;color:var(--accent);background:var(--chip)}
 #flushPages svg{width:25px;height:23px}
 #flushPages.joined{color:var(--on-primary);background:var(--accent)}
 #viewSettings #spreadGap{flex:1;min-width:0;height:42px}
-#viewSettings .settings-section-title{font-size:13px;font-weight:600;color:var(--accent);margin:15px 0 8px 10px}
+#viewSettings .settings-section-title{font-size:var(--ui-small);font-weight:600;color:var(--accent);margin:15px 0 8px 10px}
 #viewSettings #zoomDock .zoom-group{padding:0;border-radius:20px;gap:3px;background:none;box-shadow:none}
 #zoomDock button{background:var(--chip);border-radius:5px;min-width:0;min-height:48px}
 #zoomDock #minus{border-radius:24px 5px 5px 24px}
 #zoomDock #plus{border-radius:5px 24px 24px 5px}
 #zoomDock #fit{flex:1.4;flex-direction:row;gap:7px;color:var(--on-soft);background:var(--soft);box-shadow:none}
-#zoomDock #zoomValue{font-size:15px;line-height:1;font-weight:600}
+#zoomDock #zoomValue{font-size:var(--ui-label);line-height:1;font-weight:600}
 #viewSettings details{margin:12px 0 0;color:var(--muted)}
 #viewSettings details summary{list-style:none;padding:0 14px}
 #viewSettings details summary::-webkit-details-marker{display:none}
 #viewSettings summary>.settingGlyph{margin-left:auto;color:var(--muted);transition:transform .2s}
 #viewSettings details[open] summary>.settingGlyph{transform:rotate(180deg)}
 #viewSettings details[open]{padding-bottom:12px}
-#viewSettings .settings-note{color:var(--muted);font-size:12px;line-height:1.5;margin:7px 15px 14px}
-#viewSettings #resetDisplay{gap:7px;width:calc(100% - 24px);margin:0 12px;border:0;border-radius:24px;background:var(--chip);box-shadow:none;color:var(--accent);font-size:14px}
+#viewSettings .settings-note{color:var(--muted);font-size:var(--ui-caption);line-height:1.5;margin:7px 15px 14px}
+#viewSettings #resetDisplay{gap:7px;width:calc(100% - 24px);margin:0 12px;border:0;border-radius:24px;background:var(--chip);box-shadow:none;color:var(--accent);font-size:var(--ui-label)}
 #viewSettings #resetDisplay svg{width:17px;height:17px}
 .shortcuts{padding:0 14px}
-.shortcuts div{min-height:42px;display:flex;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.36}
+.shortcuts div{min-height:42px;display:flex;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:var(--ui-small);line-height:1.36}
 .shortcuts span:first-child{font-weight:600;color:var(--ink);width:34%;flex:none}
 .shortcuts span+span{flex:1}
 
@@ -207,7 +207,7 @@ dialog .dialogtop #backJump:disabled{display:none}
 }
 #viewSettings .presets{margin:0 10px 9px}
 #panel .tabs button,#viewSettings .presets button,#jump .jumpTypes button{
- min-width:0;flex:1;height:44px;min-height:44px;border-radius:6px;background:var(--chip);color:var(--ink);font-size:13px;letter-spacing:-.01em;font-weight:500
+ min-width:0;flex:1;height:auto;min-height:44px;padding:6px 4px;border-radius:6px;background:var(--chip);color:var(--ink);font-size:var(--ui-label);line-height:1.25;letter-spacing:-.01em;font-weight:500
 }
 #panel .tabs button[aria-pressed=true],#viewSettings .presets button[aria-pressed=true],#jump .jumpTypes button[aria-pressed=true]{
  color:var(--on-primary);font-weight:600;background:var(--accent);box-shadow:none;border-radius:24px
@@ -215,10 +215,10 @@ dialog .dialogtop #backJump:disabled{display:none}
 #panel .tabs button:first-child,#viewSettings .presets button:first-child,#jump .jumpTypes button:first-child{border-start-start-radius:24px;border-end-start-radius:24px}
 #panel .tabs button:last-child,#viewSettings .presets button:last-child,#jump .jumpTypes button:last-child{border-start-end-radius:24px;border-end-end-radius:24px}
 #viewSettings .adjust-row{padding:7px 16px 0}
-.adjust-label{font-size:14px}
+.adjust-label{font-size:var(--ui-body)}
 .adjust-label label{display:flex;align-items:center;gap:8px;color:var(--ink)}
 .adjust-label .settingGlyph{color:var(--muted);width:17px;height:17px}
-.adjust-label output{color:var(--accent);font-variant-numeric:tabular-nums;font-size:13px}
+.adjust-label output{color:var(--accent);font-variant-numeric:tabular-nums;font-size:var(--ui-small)}
 #viewSettings :is(.adjust-row,.gapRow) input{
  --track:linear-gradient(to right,var(--fill) var(--level),var(--railTrack) var(--level));
  appearance:none;-webkit-appearance:none;width:100%;height:36px;margin:0;cursor:pointer;background:transparent;border:0;padding:0;touch-action:pan-y
@@ -229,11 +229,11 @@ dialog .dialogtop #backJump:disabled{display:none}
 :is(.adjust-row,.gapRow) input::-moz-range-thumb{width:5px;height:28px;border-radius:3px;background:var(--fill);border:none;box-shadow:0 0 0 3px var(--surface)}
 
 #panel #searchForm{margin:12px 0 0;gap:8px}
-#panel #searchForm #search,#jump #page{border-radius:24px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--control-bg);padding-inline:16px;min-height:46px;font-size:16px;color:var(--ink)}
+#panel #searchForm #search,#jump #page{border-radius:24px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:var(--control-bg);padding-inline:16px;min-height:46px;font-size:max(16px,var(--ui-label));color:var(--ink)}
 #panel #search::placeholder{color:var(--muted);opacity:.92}
-#panel #submitSearch,#jump .jumpRow button{min-height:46px;padding:0 18px;border-radius:24px;font-size:14px;font-weight:600}
+#panel #submitSearch,#jump .jumpRow button{min-height:46px;padding:0 16px;border-radius:24px;font-size:var(--ui-label);font-weight:600}
 #panel #note{margin:10px 5px;line-height:1.4}
-#tocTools button,#recent button{border:0;border-radius:24px;background:var(--chip);color:var(--accent);box-shadow:none;font-size:13px}
+#tocTools button,#recent button{border:0;border-radius:24px;background:var(--chip);color:var(--accent);box-shadow:none;font-size:var(--ui-small)}
 #panel #tocLocation{border-radius:14px;padding:10px 12px;max-height:64px;color:var(--muted);background:var(--control-bg)}
 #entries .toc-node[data-depth="0"]{border-bottom:1px solid var(--line);min-height:52px}
 #entries .toc-node[data-current=true]{border-bottom-color:transparent}
@@ -246,11 +246,11 @@ dialog .dialogtop #backJump:disabled{display:none}
 #recent button:last-child{order:-1;color:var(--muted);background:none;box-shadow:none}
 #jump{width:min(390px,calc(100% - 20px));margin:auto;overflow:auto}
 #jump .jumpTypes{margin:0 0 18px}
-#jump label{font-size:14px;font-weight:560;margin-left:9px}
+#jump label{font-size:var(--ui-body);font-weight:560;margin-left:9px}
 .jumpRow{display:flex;gap:10px;margin:8px 0 10px}
-#jump #page{min-width:0;flex:1;font-size:20px;text-align:center}
+#jump #page{min-width:0;flex:1;font-size:var(--ui-heading);text-align:center}
 #jump #page[aria-invalid=true]{outline:2px solid #f77961}
-#jumpNote{color:var(--muted);font-size:13px;line-height:1.45;min-height:19px;padding:0 9px}
+#jumpNote{color:var(--muted);font-size:var(--ui-small);line-height:1.45;min-height:19px;padding:0 9px}
 @media(hover:hover){
  #book :is(header,footer) button:hover:not(:disabled),#book #parts button:hover,#book footer .toolbar #jumpOpen:hover,dialog button:hover:not(:disabled){background-color:var(--pressed);color:var(--accent)}
  #book header #toc:hover,#panel #submitSearch:hover,#jump .jumpRow button:hover{color:var(--on-primary);filter:brightness(1.08);background-color:var(--accent)}
@@ -259,8 +259,8 @@ dialog .dialogtop #backJump:disabled{display:none}
 @media(max-width:899px){
  #book header{gap:3px}
  #book header .heading{margin-inline:5px}
- #book header .heading h1{font-size:clamp(12px,3.48vw,15px);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
- #book header .heading p{font-size:11.5px;margin-top:2px}
+ #book header .heading h1{font-size:calc(clamp(12px,3.48vw,15px) * var(--ui));white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ #book header .heading p{font-size:var(--ui-caption);margin-top:2px}
  #book header #quickSearch{color:var(--ink);background:none;box-shadow:none}
  #book header,#book footer{border-radius:24px}
  #book footer .nav-group{gap:2px}
@@ -274,44 +274,39 @@ dialog .dialogtop #backJump:disabled{display:none}
    max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:28px 28px 0 0
  }
  #viewSettings .settings-content{padding-bottom:1px}
- #panel .dialogtop strong{font-size:18px}
- #panel #tocTools button{font-size:12px}
  #book footer .toolbar{gap:2px}
- #book .toolbar #printed{font-size:14px}
- #book .toolbar #total{font-size:11px}
+ #book .toolbar #printed{font-size:var(--ui-body)}
+ #book .toolbar #total{font-size:var(--ui-counter)}
  dialog#jump[open]{margin:auto;width:calc(100% - 32px);border-radius:28px;overflow:auto}
- #viewSettings .presets button{font-size:12px}
  #book header #toc{width:44px}
 }
 @media(max-width:370px){
  #book header .heading{margin-inline:2px}
  #book header .heading h1{-webkit-line-clamp:3}
- #book .toolbar #printed{font-size:13px}
- #book .toolbar #total{font-size:10px}
+ #book .toolbar #printed{font-size:var(--ui-small)}
+ #book .toolbar #total{font-size:calc(10px * var(--ui))}
  #book footer .toolbar{gap:0}
  #book footer .nav-group{gap:1px}
  #book footer .toolbar .nav-group button:not(#jumpOpen){min-width:40px;width:40px}
  #book header{gap:0}
  #viewSettings .prefs label{padding-inline:10px}
- #viewSettings .prefs label,#viewSettings details summary{font-size:14px;gap:8px}
+ #viewSettings .prefs label,#viewSettings details summary{gap:8px}
 
  #viewSettings details summary{padding:0 10px}
  #viewSettings .presets{margin-inline:6px}
- #viewSettings .presets button{font-size:12px}
  .symbolTile{width:24px}
  .dialogactions{gap:1px}
- dialog .dialogtop strong{font-size:17px}
  #panel #searchForm #search{padding-inline:11px}
  #panel #submitSearch{padding-inline:13px}
 }
-#panel #entries .toc-page{max-width:34%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 #jump[open]{overflow:auto}
 #book footer .toolbar button[aria-pressed=true]:hover{background:var(--soft)}
 @media(max-width:359px){
  #viewSettings .presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  #viewSettings .presets button{border-radius:22px}
  #book footer{padding-inline:4px}
- #book .toolbar #total{font-size:10px}
+ #book .toolbar #total{font-size:calc(10px * var(--ui))}
 }
 @media(max-height:480px){
  #book header .heading h1{white-space:nowrap;display:block;text-overflow:ellipsis}
@@ -375,7 +370,7 @@ dialog .dialogtop #backJump:disabled{display:none}
 #book :is(#printed,#total,#zoomValue),dialog :is(.toc-page,output,#page){
  font-variant-numeric:tabular-nums;letter-spacing:0
 }
-#book #zoomValue{font-size:11px;font-weight:600}
+#book #zoomValue{font-size:var(--ui-counter);font-weight:600}
 #book #printed{font-weight:600}
 #book :is(#quickSearch,#full,#themeTop,#mark,#viewSettingsOpen,#next,#prev,#returnPage,#expandRail) svg{
  width:23px;height:23px;stroke-width:var(--stroke)

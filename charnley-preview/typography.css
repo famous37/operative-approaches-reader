@@ -1,0 +1,103 @@
+/* One scale for reader chrome. Page canvases, the PDF text and gesture targets are independent. */
+body{
+ --ui:1;
+ --ui-heading:calc(18px * var(--ui));
+ --ui-label:calc(15px * var(--ui));
+ --ui-body:calc(14px * var(--ui));
+ --ui-small:calc(13px * var(--ui));
+ --ui-caption:calc(12px * var(--ui));
+ --ui-counter:calc(11px * var(--ui))
+}
+
+/* Interface size. The percentage resets the scale, the two buttons step by 5%. */
+#uiText{margin-top:12px;padding:3px 12px 8px;background:var(--panelTint);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line)}
+.uiTextHead{display:flex;gap:6px;justify-content:space-between;align-items:center;padding-left:3px}
+#uiTitle{font-size:var(--ui-label);line-height:1.3;font-weight:500;min-width:0;overflow-wrap:anywhere;color:var(--ink)}
+#uiText button{
+ flex:none;min-height:44px;min-width:44px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;
+ background:var(--chip);color:var(--accent);font-weight:600;line-height:1;padding:0;touch-action:manipulation
+}
+#uiText #uiReset{gap:5px;background:none;font-size:var(--ui-body);font-variant-numeric:tabular-nums;padding-inline:4px}
+#uiReset svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9}
+#uiText .gapRow{margin-top:0;gap:12px}
+#uiText #uiLess{font-size:var(--ui-body)}
+#uiText #uiMore{font-size:var(--ui-heading)}
+#uiText button:disabled{opacity:.44}
+#viewSettings #uiSize{height:44px;min-width:0;flex:1}
+#uiSize:focus-visible{outline-offset:1px;border-radius:9px}
+#viewSettings .settings-content{overflow-anchor:none}
+#viewSettings .presets button{font-size:var(--ui-body)}
+#viewSettings .prefs label,#viewSettings summary,#viewSettings .shortcuts span{overflow-wrap:anywhere}
+#viewSettings details summary{padding-block:6px}
+#viewSettings #layoutMode span{height:100%;line-height:1.25}
+#viewSettings .adjust-label{gap:6px}
+#viewSettings .adjust-label output{white-space:nowrap}
+#viewSettings .adjust-label label{min-width:0;overflow-wrap:anywhere}
+#viewSettings .shortcuts div{font-size:var(--ui-body)}
+#viewSettings .shortcuts span:first-child{width:37%}
+#viewSettings .settings-note{font-size:var(--ui-small)}
+
+/* Keep navigation labels prominent and move page references into consistent compact badges. */
+#panel #tocTools{align-items:stretch}
+#panel #tocTools button{font-size:var(--ui-body);font-weight:550;line-height:1.2;padding:5px 6px}
+#tocTools span{min-width:0;overflow-wrap:anywhere}
+#panel #tocLocation,#panel #recent button,#panel #entries .toc-go-context{font-size:var(--ui-small);line-height:1.4}
+#panel #note{font-size:var(--ui-caption);margin-block:7px 4px}
+#panel #entries :is(.toc-go-title,.entry-row button:first-child,.toc-more,.toc-empty){font-size:var(--ui-label);line-height:1.4}
+#panel #entries .toc-node:not([data-depth="0"]) .toc-go-title{font-size:var(--ui-body)}
+#panel #entries .toc-node[data-depth="0"] .toc-go-title{font-weight:600}
+#panel #entries .toc-go{gap:8px;padding-block:10px}
+#panel #entries :is(.toc-page,.pnum){
+ font-size:var(--ui-caption);font-weight:600;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;
+ border-radius:14px;background:var(--control-bg);padding:4px 8px;color:var(--accent)
+}
+#panel #entries .pnum{margin:0 0 3px 8px}
+#panel #entries .toc-spacer{width:16px}
+#panel .tabs button{padding-inline:4px}
+#panel #searchForm #search{min-width:0;flex:1}
+#panel #submitSearch{flex:none}
+#book #rail .railTop{font-size:var(--ui-label)}
+#book #rail #parts button,#book #rail #allMarks{font-size:var(--ui-label);overflow-wrap:anywhere}
+#book #rail #parts button span,#book #rail #allMarks span,#book #rail small{font-size:var(--ui-caption)}
+#book header :is(#toc,#quickSearch){font-size:var(--ui-label)}
+#book header kbd{font-size:var(--ui-caption)}
+#book .toolbar #jumpOpen{container-type:inline-size}
+@supports (width:1cqi){
+ #book .toolbar #jumpOpen #total{font-size:min(var(--ui-caption),13.2cqi)}
+ #book .toolbar #jumpOpen #printed{font-size:min(var(--ui-label),17cqi)}
+}
+@media(min-width:900px){
+ #book header .heading h1{font-size:calc(17px * var(--ui))}
+ #book header .heading p{font-size:var(--ui-small)}
+ #book header #quickSearch{width:clamp(200px,23vw,320px)}
+ .larger-text #book header #quickSearch{min-width:230px}
+}
+@media(max-width:420px){
+ #panel #tocTools button{gap:4px}
+ #panel #tocTools button:first-child{flex:1.12}
+ #panel #searchForm #search{padding-inline:12px}
+ .larger-text #panel .tabs button{flex:1 1 auto}
+ .larger-text #viewSettings .presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .larger-text #viewSettings .presets button{border-radius:22px}
+}
+@media(max-width:370px){
+ #panel .tabs button{flex:1 1 auto}
+ #panel #entries .toc-go{gap:5px;padding-inline-end:5px}
+ #panel #entries .toc-spacer{width:12px}
+ #panel #entries :is(.toc-page,.pnum){padding-inline:6px}
+ #panel #submitSearch{padding-inline:12px}
+ #viewSettings .presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #viewSettings .presets button{border-radius:22px}
+ #uiText{padding-inline:9px}
+ #uiText .gapRow{gap:9px}
+}
+@media(max-height:480px){
+ #panel #note{margin:3px 0}
+ #panel #tocLocation{max-height:3.4em}
+ #panel #entries{min-height:102px}
+}
+@media(max-height:480px) and (max-width:600px){
+ #viewSettings #layoutMode span{flex-direction:column}
+}
+@media(forced-colors:active){#uiText #uiSize{appearance:auto!important}}
+

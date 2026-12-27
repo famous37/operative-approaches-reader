@@ -51,7 +51,7 @@ async function search(){
  const note=$('note'),label=q.match(/^(?:с(?:тор)?\.?\s*)?(\d+[aа]?)$/u)?.[1]?.replace('а','a');
  if(label){saveQuery(q);
     const i=m.pages.findIndex(x=>String(x.label)===label);
-    if(i>=0){entry('Друкована сторінка '+label,i+1);note.textContent='Аркуш '+(i+1)+' із '+m.pages.length;return}
+    if(i>=0){entry(sectionName(i+1),i+1);note.textContent='Аркуш '+(i+1)+' із '+m.pages.length;return}
  }
  if(q.length>1&&!label)saveQuery(q);const number=q.match(/^(?:рис(?:унок)?|мал(?:юнок)?|fig(?:ure)?|табл(?:иця)?|table|tab)\.?\s*№?\s*(\d+)$/u)?.[1];
  let count=0;

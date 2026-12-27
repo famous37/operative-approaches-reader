@@ -22,6 +22,17 @@ def patch(file,changes):
     (out/file).write_text(text)
 prefs='<div class="prefs"><label>Темна тема<input type="checkbox" role="switch" id="darkTheme"></label><label>Обрізати білі поля<input type="checkbox" role="switch" id="trimMargins" autocomplete="off"></label><label class="wideRailPref">Панель розділів<input type="checkbox" role="switch" id="showChapters" autocomplete="off" aria-controls="rail"></label><label>Повзунок праворуч<input type="checkbox" role="switch" id="showEdge" autocomplete="off" aria-controls="fastNav"></label><label>Закріпити панелі<input type="checkbox" role="switch" id="pinBars"></label></div>'
 prefs+='''
+<div id="uiText" role="group" aria-labelledby="uiTitle">
+ <div class="uiTextHead">
+  <label id="uiTitle" for="uiSize">Розмір тексту інтерфейсу</label>
+  <button id="uiReset" type="button" aria-label="Повернути розмір тексту до 100%" title="Повернути 100%"><span id="uiValue">100%</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6M4.4 10A8 8 0 1 1 5 16"/></svg></button>
+ </div>
+ <div class="gapRow">
+  <button type="button" id="uiLess" aria-label="Зменшити текст інтерфейсу" aria-controls="uiSize">А−</button>
+  <input id="uiSize" type="range" min="90" max="125" step="5" value="100" autocomplete="off">
+  <button type="button" id="uiMore" aria-label="Збільшити текст інтерфейсу" aria-controls="uiSize">А+</button>
+ </div>
+</div>
 <div class="settings-section-title" id="layoutTitle">Перегляд</div>
 <div id="layoutMode" role="radiogroup" aria-labelledby="layoutTitle">
  <label><input name="layout" type="radio" value="single" autocomplete="off"><span><svg viewBox="0 0 28 24" aria-hidden="true"><rect x="6.5" y="2.5" width="15" height="19" rx="2.3"/><path d="M10.5 8h7m-7 4h7m-7 4h4"/></svg>Сторінка</span></label>
@@ -44,7 +55,7 @@ patch('index.html',[
  ('Відновити оригінал</button>','Відновити оригінал</button></details>'),
  ('<div id="links">','<div id="hits" aria-hidden="true"></div><div id="links">'),
  ('<div class="settings-content">','<div class="settings-content">'+prefs),
- ('charnley-722-20261226','charnley-preview-11')])
+ ('charnley-722-20261226','charnley-preview-12')])
 engine=out/'chunk-engine.js'
 core=engine.read_text()
 core=core[:core.index('function cancelRender()')]+core[core.index('async function dispose('):core.index('async function invalidate(')]
@@ -55,7 +66,7 @@ text=(out/file).read_text()
 text=text[:text.index(" const count=document.querySelector('.count');")]+text[text.index(" const before=controls;",text.index(" const count=document.querySelector('.count');")):]
 idx=text.index('async function search(){')
 text=text[:idx]+read('search.js')+'\n'+text[text.index("$('prev').onclick=",idx):]
-(out/file).write_text(text+'\n'+read('features.js')+'\n'+read('layouts.js')+'\n'+read('controls.js')+'\n'+read('fast-scroll.js'))
+(out/file).write_text(text+'\n'+read('features.js')+'\n'+read('layouts.js')+'\n'+read('controls.js')+'\n'+read('fast-scroll.js')+'\n'+read('typography.js'))
 patch(file,[
  ("function hideBars(){","function hideBars(manual=false){if(!manual&&$('pinBars').checked)return;"),
  ("else hideBars();","else hideBars(true);"),
@@ -68,7 +79,8 @@ patch(file,[
  ("input.value=String(values[name]);","input.value=String(values[name]);input.style.setProperty('--level',100*(input.valueAsNumber-input.min)/(input.max-input.min)+'%');"),
  ('charnley-ao-reader:v1:','charnley-preview:v1:'),('charnley-ao-display-v1','charnley-preview-display-v2'),
  ("matchMedia('(prefers-color-scheme: dark)').matches","true"),
- ('Слово, фраза або номер сторінки','Слово, сторінка або рис. 149'),
+ ('Слово, фраза або номер сторінки','Пошук у книзі'),
+ ('Введіть щонайменше два символи та натисніть «Знайти».','Введіть слово, номер сторінки або рисунка (наприклад, «рис. 149»).'),
  ("json('manifest.json')","json('reader-index.json')"),(' m=data;', ' m=data;setupPages();'),
  ("const p=m.pages[n-1],c=getComputedStyle(view);","const p=pageFrames[n-1],c=getComputedStyle(view);"),
  ("for(const id of ['minus','plus','fit']){","$('trimMargins').addEventListener('change',()=>queueMicrotask(()=>rememberPosition()));\n  for(const id of ['minus','plus','fit']){"),
@@ -104,7 +116,7 @@ patch('index.html',[('</form>', '</form><div id="recent" hidden></div>')])
 patch('chunk-engine.js',[
  ("return r.json()});","return r.json()}).catch(e=>{configPromise=null;throw e});"),
  ("  return pdf;\n});","  return pdf;\n}).catch(e=>{enginePromise=null;throw e});")])
-with (out/'style.css').open('a') as css:css.write('\n'+read('preview.css')+'\n'+read('fast-scroll.css'))
+with (out/'style.css').open('a') as css:css.write('\n'+read('preview.css')+'\n'+read('fast-scroll.css')+'\n'+read('typography.css'))
 
 
 # One scheduled resize per frame, shared by mobile browser chrome, bars and the viewport.
@@ -116,7 +128,8 @@ patch(file,[
  ("paper.style.translate=(edge?10:48)", "if(spread())return;paper.style.translate=(edge?10:48)"),
  ("if(!flowing()&&!previous", "if(!spread()&&!flowing()&&!previous"),
  ("$('trimMargins').addEventListener('change',()=>queueMicrotask(()=>rememberPosition()));", """$('trimMargins').addEventListener('change',()=>queueMicrotask(()=>rememberPosition()));
-  $('gutter').addEventListener('gapchange',()=>rememberPosition());"""),
+  $('gutter').addEventListener('gapchange',()=>rememberPosition());
+  $('uiSize').addEventListener('uisized',()=>rememberPosition(centerAfterClose));"""),
  ("||'с. '+label;", "||(/^\\d+[aа]?$/iu.test(label)?'с. '+label:label);"),
  ("window.addEventListener('resize',fit);",""),
  ("controls();window.addEventListener('resize',()=>requestAnimationFrame(fit));","controls();"),
@@ -177,6 +190,11 @@ patch(file,[
  ("$('mark').textContent=marked?'★':'☆';",""),
  ("$('mark').innerHTML=flag;", "if(!$('mark').firstElementChild)$('mark').innerHTML=flag;"),
  ("uiProgress.setAttribute('aria-valuetext','Сторінка '+n+' із '+m.pages.length);",""),
+ ("pageName(node.page)","pageReference(node.page)"),
+ ("title.textContent=pageName(n);","title.textContent=pageReference(n);"),
+ ("num.textContent=m.pages[p-1].label;","num.textContent=pageReference(p);"),
+ ("nodes.length+' пунктів змісту · '+roots.length+' основних розділів'","'У змісті — '+nodes.length+' пунктів'"),
+ ("list.querySelector('[data-current=\"true\"]')?.scrollIntoView({block:'nearest',inline:'nearest'})","list.querySelector('[data-current=\"true\"]')?.scrollIntoView({block:'center',inline:'nearest'})"),
  ("pageName(p)+' · аркуш '+p+' із '+m.pages.length","seekLabel(p)"),
  ("if(a){jumps.push(n);if(jumps.length>50)jumps.shift()}","if(a)rememberJump(Number(a.hash.slice(3)))"),
  ("if(n!==node.page){jumps.push(n);if(jumps.length>50)jumps.shift()}","rememberJump(node.page);"),

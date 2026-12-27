@@ -21,6 +21,11 @@ function indexSections(){
   if(gaps.length)uiProgress.style.setProperty('--cuts','linear-gradient(to right,'+gaps.join(',')+')');
 }
 function sectionName(p){return chapters[byPage[p]]?.title||'Обкладинка'}
+// Titles already occupy the left column. Use the leaf number for unnumbered pages.
+function pageReference(p){
+  const label=pageName(p);
+  return label.startsWith('с. ')?label:'Арк. '+p;
+}
 function seekLabel(p){
   const title=sectionName(p),label=pageName(p);
   return (title===label?'':title+', ')+label+', аркуш '+p+' із '+m.pages.length;

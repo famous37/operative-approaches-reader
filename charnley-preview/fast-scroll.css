@@ -37,10 +37,10 @@ body.reading #fastNav{top:calc(56px + env(safe-area-inset-top));bottom:calc(32px
 
 /* Both seek controls show a section name and both numbering systems. */
 #book #pageHint,#fastTip{
- pointer-events:none;width:min(335px,calc(100% - 16px));padding:12px 15px;border-radius:19px;
+ pointer-events:none;width:min(335px,calc(100% - 16px));padding:10px 13px;border-radius:17px;
  text-align:left;box-sizing:border-box;white-space:normal;background:var(--surface);color:var(--ink);
  border:1px solid var(--rim);box-shadow:0 4px 18px #00162933,0 1px 4px #0016291f;
- font:500 14px/1.32 var(--reader-font);font-variant-numeric:tabular-nums
+ font:500 var(--ui-body)/1.32 var(--reader-font);font-variant-numeric:tabular-nums
 }
 #book #pageHint{bottom:calc(100% + 10px)}
 #fastTip{
@@ -50,14 +50,14 @@ body.reading #fastNav{top:calc(56px + env(safe-area-inset-top));bottom:calc(32px
 #fastNav.seeking #fastTip,#fastGrip:focus-visible #fastTip{visibility:visible}
 #book :is(#pageHint,#fastTip) strong{
  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
- overflow:hidden;overflow-wrap:anywhere;letter-spacing:-.01em;font-size:15px;font-weight:600
+ overflow:hidden;overflow-wrap:anywhere;letter-spacing:-.01em;font-size:var(--ui-body);font-weight:550
 }
-#book :is(#pageHint,#fastTip) div{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:7px}
+#book :is(#pageHint,#fastTip) div{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px}
 #book :is(#pageHint,#fastTip) span{
- padding:3px 10px;border-radius:10px;background:var(--soft);color:var(--on-soft);font-size:14px;font-weight:600
+ padding:2px 8px;border-radius:9px;background:var(--soft);color:var(--on-soft);font-size:var(--ui-small);font-weight:600
 }
 #book :is(#pageHint,#fastTip) span:empty{display:none}
-#book :is(#pageHint,#fastTip) small{font-size:13px;font-weight:500;color:var(--muted)}
+#book :is(#pageHint,#fastTip) small{font-size:var(--ui-caption);font-weight:500;color:var(--muted)}
 @media(prefers-reduced-motion:no-preference){
  #fastNav{transition:opacity .16s var(--ease)}
  #fastNav.visible{transition-duration:.07s}
