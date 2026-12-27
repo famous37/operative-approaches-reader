@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0d1923"><title>Чарнлі · Тест · Закрите лікування поширених переломів</title><link rel="stylesheet" href="style.css?v=charnley-preview-16"><script src="chunk-engine.js?v=charnley-preview-16" defer></script><script src="reader-native.js?v=charnley-preview-16" defer></script></head><body class="dark">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<filter id="ao-sharpen" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feConvolveMatrix id="ao-sharp-kernel" order="3" kernelMatrix="0 0 0 0 1 0 0 0 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/></filter>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+<symbol id="i-collapse" viewBox="0 0 24 24"><path d="m6 9 6-6 6 6M6 15l6 6 6-6M5 12h14"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 5v14M21 5v14M7 12h10m-7-3-3 3 3 3m4-6 3 3-3 3"/></symbol>
+<symbol id="i-page" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 12h6M12 9v6"/></symbol>
+<symbol id="i-exit" viewBox="0 0 24 24"><path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6"/></symbol>
+<symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m8 5-5 5 5 5M3 10h12a5 5 0 0 1 0 10"/></symbol>
+</defs></svg>
+<main id="book"><header><button id="toc" title="Зміст" aria-label="Зміст"><svg><use href="#i-menu"/></svg></button><div class="heading"><h1>Закрите лікування поширених переломів</h1><p>переклад д-ра Василя Шлемка</p></div><button id="quickSearch" title="Пошук у книзі" aria-label="Пошук у книзі"><svg><use href="#i-search"/></svg></button><button id="full" title="Режим читання (F)" aria-label="Режим читання"><svg><use href="#i-full"/></svg></button></header>
+<section id="viewport" tabindex="0" aria-label="Сторінка книги. Стрілки — перегортання, плюс і мінус — масштаб"><p id="status" role="status">Завантаження…</p><div id="stage" hidden><div id="paper" hidden><img id="sheet" alt="" draggable="false"><div id="hits" aria-hidden="true"></div><div id="links"></div></div></div></section>
+<footer><div class="toolbar" role="group" aria-label="Керування сторінкою"><div class="nav-group" role="group" aria-label="Перегортання"><button id="prev" title="Попередня сторінка" aria-label="Попередня сторінка"><svg><use href="#i-prev"/></svg></button><button class="count" id="jumpOpen" disabled aria-haspopup="dialog" title="Перейти до сторінки"><span id="printed"></span><span id="total"></span></button><button id="next" title="Наступна сторінка" aria-label="Наступна сторінка"><svg><use href="#i-next"/></svg></button></div><div id="zoomControls" class="zoom-group" role="group" aria-label="Масштабування"><button id="minus" title="Зменшити (−)" aria-label="Зменшити"><svg><use href="#i-minus"/></svg></button><button id="fit" title="Вписати сторінку" aria-label="Вписати сторінку"><svg><use href="#i-fit"/></svg><span id="zoomValue" aria-hidden="true">100%</span></button><button id="plus" title="Збільшити (+)" aria-label="Збільшити"><svg><use href="#i-plus"/></svg></button></div><div class="mark-group" role="group" aria-label="Закладка й налаштування"><button id="mark" title="Закладка" aria-label="Закладка" aria-pressed="false">☆</button><button id="viewSettingsOpen" title="Налаштування читання" aria-label="Налаштування читання" aria-haspopup="dialog"><svg><use href="#i-settings"/></svg></button></div></div><input type="range" id="progress" aria-keyshortcuts="Shift+ArrowRight Shift+ArrowLeft" min="1" max="293" value="1" aria-label="Швидкий перехід до сторінки"><div id="pageHint" hidden aria-hidden="true"></div><div id="findBar" role="group" aria-label="Результати пошуку" hidden>
+ <button type="button" id="findPrev" aria-label="Попередній результат" title="Попередній результат (Shift + F3)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+ <button type="button" id="findCount" title="Показати результати" aria-haspopup="dialog"><span id="findTerm"></span><span id="findIndex" aria-live="polite"></span></button>
+ <button type="button" id="findNext" aria-label="Наступний результат" title="Наступний результат (F3)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button>
+ <button type="button" id="findClose" aria-label="Завершити пошук" title="Завершити пошук"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+</div>
+</footer>
+<button id="exitRead" hidden title="Показати панелі (Esc)" aria-label="Показати панелі"><svg><use href="#i-exit"/></svg></button></main>
+<dialog id="panel"><div class="dialogtop"><strong>Навігація</strong><div class="dialogactions"><button id="backJump" title="Повернутися до попереднього переходу" aria-label="Повернутися до попереднього переходу"><svg><use href="#i-back"/></svg></button><button id="theme" title="Змінити тему" aria-label="Змінити тему"><svg><use href="#i-theme"/></svg></button><button id="close" aria-label="Закрити"><svg><use href="#i-close"/></svg></button></div></div><div class="tabs"><button id="tabToc" aria-pressed="true">Зміст</button><button id="tabSearch" aria-pressed="false">Пошук</button><button id="tabMarks" aria-pressed="false">Закладки</button></div><form id="searchForm"><input id="search" type="search" placeholder="Знайти у змісті" aria-label="Пошук"><button id="submitSearch" type="submit" hidden>Знайти</button></form><div id="recent" hidden></div><div id="tocTools" hidden><button id="tocLocate" type="button"><svg><use href="#i-target"/></svg><span>Поточний розділ</span></button><button id="tocCollapse" type="button"><svg><use href="#i-collapse"/></svg><span>Згорнути все</span></button></div><div id="tocLocation" hidden></div><p id="note" role="status"></p><div id="entries"></div></dialog>
+<dialog id="viewSettings" aria-labelledby="viewSettingsTitle">
+ <div class="dialogtop"><strong id="viewSettingsTitle">Налаштування читання</strong><button id="viewSettingsClose" title="Закрити" aria-label="Закрити налаштування"><svg><use href="#i-close"/></svg></button></div>
+ <div class="settings-content"><div class="prefs"><label>Темна тема<input type="checkbox" role="switch" id="darkTheme"></label><label>Обрізати білі поля<input type="checkbox" role="switch" id="trimMargins" autocomplete="off"></label><label class="wideRailPref">Панель розділів<input type="checkbox" role="switch" id="showChapters" autocomplete="off" aria-controls="rail"></label><label>Повзунок праворуч<input type="checkbox" role="switch" id="showEdge" autocomplete="off" aria-controls="fastNav"></label><label>Закріпити панелі<input type="checkbox" role="switch" id="pinBars"></label></div>
+<div id="uiText" role="group" aria-labelledby="uiTitle">
+ <div class="uiTextHead">
+  <label id="uiTitle" for="uiSize">Розмір тексту інтерфейсу</label>
+  <button id="uiReset" type="button" aria-label="Повернути розмір тексту до 100%" title="Повернути 100%"><span id="uiValue">100%</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6M4.4 10A8 8 0 1 1 5 16"/></svg></button>
+ </div>
+ <div class="gapRow">
+  <button type="button" id="uiLess" aria-label="Зменшити текст інтерфейсу" aria-controls="uiSize">А−</button>
+  <input id="uiSize" type="range" min="90" max="125" step="5" value="100" autocomplete="off">
+  <button type="button" id="uiMore" aria-label="Збільшити текст інтерфейсу" aria-controls="uiSize">А+</button>
+ </div>
+</div>
+<details id="panelPrefs">
+ <summary><span class="symbolTile"><svg class="settingGlyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="3"/><path d="M3 8h18M3 16h18"/></svg></span>Панелі й орієнтація<svg class="settingGlyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+ <div class="opacityControl">
+  <div class="adjust-label"><label for="panelOpacity">Непрозорість панелей</label><output id="opacityText" for="panelOpacity">65%</output></div>
+  <div class="gapRow"><input type="range" min="50" max="100" step="5" value="65" id="panelOpacity" autocomplete="off" aria-describedby="opacityHelp"></div>
+  <div class="scaleEnds" id="opacityHelp"><span>Напівпрозорі</span><span>Непрозорі</span></div>
+ </div>
+ <div class="prefs">
+  <label><span class="symbolTile"><svg class="settingGlyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M12 2v5m-3-3 3 3 3-3m-3 18v-5m-3 3 3-3 3 3"/></svg></span>Компактні панелі<input id="compactBars" type="checkbox" role="switch" autocomplete="off"></label>
+  <label><span class="symbolTile"><svg class="settingGlyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2.5" width="10" height="16" rx="2"/><path d="M8 15h.01M16 11h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8m8-18a6 6 0 0 1 5 5l-3-1"/></svg></span>Окремі налаштування для кожної орієнтації<input id="byRotation" type="checkbox" role="switch" autocomplete="off" aria-describedby="rotationHelp" checked></label>
+ </div>
+ <p class="settings-note" id="rotationHelp">Після повороту екрана зберігається поточна сторінка. Режим перегляду, масштаб, проміжок між сторінками, текст і панелі можна налаштувати окремо.</p>
+</details>
+<div class="settings-section-title" id="layoutTitle">Перегляд</div>
+<div id="layoutMode" role="radiogroup" aria-labelledby="layoutTitle">
+ <label><input name="layout" type="radio" value="single" autocomplete="off"><span><svg viewBox="0 0 28 24" aria-hidden="true"><rect x="6.5" y="2.5" width="15" height="19" rx="2.3"/><path d="M10.5 8h7m-7 4h7m-7 4h4"/></svg>Сторінка</span></label>
+ <label><input name="layout" type="radio" value="spread" autocomplete="off"><span><svg viewBox="0 0 28 24" aria-hidden="true"><rect x="2" y="4" width="10" height="16" rx="1.8"/><rect x="16" y="4" width="10" height="16" rx="1.8"/><path d="M5.5 9h3m-3 4h3m11-4h3m-3 4h3"/></svg>Розворот</span></label>
+ <label><input name="layout" type="radio" value="scroll" autocomplete="off"><span><svg viewBox="0 0 28 24" aria-hidden="true"><path d="M6 2v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2M6 22v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7M10 5h8m-8 12h8m-8 4h5"/></svg>Стрічка</span></label>
+</div>
+<div id="gutter" hidden>
+ <div class="adjust-label"><label for="spreadGap">Проміжок між сторінками</label><output id="gapValue" for="spreadGap"></output></div>
+ <div class="gapRow"><button type="button" id="flushPages" aria-label="З’єднати сторінки впритул" title="З’єднати сторінки впритул"><svg viewBox="0 0 28 24" aria-hidden="true"><rect x="3" y="4" width="22" height="16" rx="2"/><path d="M14 4v16M6 12h5m-2-2 2 2-2 2m13-2h-5m2-2-2 2 2 2"/></svg></button>
+ <input id="spreadGap" type="range" min="0" max="20" step="1" value="2" autocomplete="off"></div>
+</div>
+  <div id="settingsZoom" hidden><div class="settings-section-title">Масштаб сторінки</div><div id="zoomDock"></div></div>
+  <details id="filters"><summary>Яскравість і контраст</summary>
+  <div class="presets" role="group" aria-label="Режими відображення"><button data-preset="original" aria-pressed="true">Оригінал</button><button data-preset="text" aria-pressed="false">Текст</button><button data-preset="warm" aria-pressed="false">Теплий</button><button data-preset="mono" aria-pressed="false">Ч/Б</button></div>
+  <div class="adjust-row"><div class="adjust-label"><label for="adjust-brightness">Яскравість</label><output id="value-brightness" for="adjust-brightness">100%</output></div><input id="adjust-brightness" type="range" min="75" max="125" step="5" value="100"></div><div class="adjust-row"><div class="adjust-label"><label for="adjust-contrast">Контрастність</label><output id="value-contrast" for="adjust-contrast">100%</output></div><input id="adjust-contrast" type="range" min="80" max="150" step="5" value="100"></div><div class="adjust-row"><div class="adjust-label"><label for="adjust-sharpness">Різкість</label><output id="value-sharpness" for="adjust-sharpness">0%</output></div><input id="adjust-sharpness" type="range" min="0" max="40" step="5" value="0"></div><div class="adjust-row"><div class="adjust-label"><label for="adjust-saturation">Насиченість</label><output id="value-saturation" for="adjust-saturation">100%</output></div><input id="adjust-saturation" type="range" min="0" max="150" step="5" value="100"></div><div class="adjust-row"><div class="adjust-label"><label for="adjust-warmth">Теплий відтінок</label><output id="value-warmth" for="adjust-warmth">0%</output></div><input id="adjust-warmth" type="range" min="0" max="35" step="5" value="0"></div>
+  <p class="settings-note">Корекція лише для читання. Для оцінки рентгенограм та клінічних ілюстрацій використовуйте оригінал. Фільтри не відновлюють втрачені деталі.</p>
+  <button id="resetDisplay">Відновити оригінал</button></details>
+ </div>
+</dialog><dialog id="jump" aria-labelledby="jumpTitle">
+ <div class="dialogtop"><strong id="jumpTitle">Перейти до сторінки</strong><button id="jumpClose" aria-label="Закрити"><svg><use href="#i-close"/></svg></button></div>
+ <div id="jumpMain">
+ <div id="currentLabel" hidden></div>
+ <form id="jumpForm" novalidate>
+  <div class="jumpTypes" role="group" aria-label="Нумерація">
+   <button type="button" id="printMode" aria-pressed="true">У книзі</button>
+   <button type="button" id="leafMode" aria-pressed="false">Аркуш</button>
+  </div>
+  <label for="page" id="jumpLabel">Друкована сторінка</label>
+  <div class="jumpRow"><input id="page" type="text" maxlength="10" inputmode="numeric" autocomplete="off" enterkeyhint="go" aria-describedby="jumpNote"><button type="submit">Перейти</button></div>
+  <div role="status" id="jumpNote"></div>
+ </form>
+ <div id="jumpActions">
+  <p id="pairLabel" hidden>Копіювати посилання на сторінку</p>
+  <div id="shareRow">
+   <button type="button" id="copyLink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5M7 11l-2 2a4.25 4.25 0 0 0 6 6l2-2M17 13l2-2a4.25 4.25 0 0 0-6-6l-2 2"/></svg><span>Копіювати посилання</span></button>
+   <button type="button" id="copyRight" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5M7 11l-2 2a4.25 4.25 0 0 0 6 6l2-2M17 13l2-2a4.25 4.25 0 0 0-6-6l-2 2"/></svg><span></span></button>
+  </div>
+  <p id="copyStatus" role="status" hidden></p>
+  <input type="text" id="copyManual" aria-label="Посилання на сторінку" readonly hidden>
+  <button id="historyOpen" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v5h5M3.6 9a9 9 0 1 1-.1 6M12 7.5V12l3.5 2"/></svg>Історія переходів</button>
+ </div>
+ </div>
+ <div id="historyView" hidden>
+  <div id="historyList"></div>
+  <button type="button" id="historyClear">Очистити історію</button>
+ </div>
+</dialog>
+</body></html>
