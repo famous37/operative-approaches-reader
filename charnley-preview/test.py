@@ -165,7 +165,10 @@ with sync_playwright() as pw:
         p.wait_for_selector('#entries mark')
         p.click('#close')
         p.focus('#viewport')
-        for _ in range(4):p.keyboard.press('Equal')
+        # A folded chapters panel gives the desktop viewport more room.
+        for _ in range(7):
+            p.keyboard.press('Equal')
+            if p.evaluate('zoom>2 && view.scrollWidth-view.clientWidth>=58 && view.scrollHeight-view.clientHeight>=133'):break
         print("Zoom",p.evaluate('[zoom,document.activeElement.tagName,view.scrollWidth,view.clientWidth]'))
         p.wait_for_timeout(360)
         original=p.evaluate('()=>{view.scrollTo(58,133);return [zoom,view.scrollLeft,view.scrollTop]}')
