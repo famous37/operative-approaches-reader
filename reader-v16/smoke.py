@@ -85,6 +85,11 @@ with sync_playwright() as pw:
         wait(k)
         assert p.evaluate('(k)=>marks.includes(k)',k)
         p.goto('http://127.0.0.1:8124/dist/native/#p=519')
+        mapped=legacy[519] if isinstance(legacy,list) else legacy['519']
+        wait(mapped)
+        p.goto('http://127.0.0.1:8124/dist/native/#p=519&r=3')
+        wait(519)
+        p.reload()
         wait(519)
         print('AO prior mark restored, hash resolved',k,flush=True)
         p.close()

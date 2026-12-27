@@ -77,6 +77,11 @@ def install(slug,N):
         js=replace(js,"controls();Promise.all([json('manifest.json')",initial+"controls();Promise.all([json('manifest.json')")
         js=replace(js,between(js," const q=new URLSearchParams(location.search),h=", "}).catch(e=>{console.error(e);status.textContent")," show(initial());\n")
         js=replace(js,"if(p)show(+p[1])","if(m)show(initial())")
+        # The native edition renumbered pages. Only unversioned external links use legacy numbers.
+        js=replace(js,"'#p='+k","'#p='+k+'&r=3'")
+        js=replace(js,"url.hash='p='+p;","url.hash='p='+p+'&r=3';")
+        js=replace(js,"a.href='#p='+l.page;", "a.href='#p='+l.page+'&r=3';")
+        js=replace(js,"Number(a.hash.slice(3))","Number(new URLSearchParams(a.hash.slice(1)).get('p'))")
         print('AO init preserved',initial[:650].replace('\n',' '),flush=True)
     assert "function reading(on)" in old and "function reading(on)" in js
     engine=replace(read('chunk-engine.js'),'../../_pdfjs/',base)
