@@ -87,11 +87,19 @@ function updateCounter(){
    }
    dialog.close();rememberJump(target);show(target);
  };
- dialog.onclick=e=>{
-   if(e.target!==dialog)return;
+ function onBackdrop(e){
+   if(e.target!==dialog)return false;
    const r=dialog.getBoundingClientRect();
-   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+   return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;
+ }
+ let startedOutside=false;
+ dialog.onpointerdown=e=>{startedOutside=onBackdrop(e)};
+ dialog.onpointercancel=()=>{startedOutside=false};
+ dialog.onclick=e=>{
+   if(startedOutside&&onBackdrop(e))dialog.close();
+   startedOutside=false;
  };
+ dialog.addEventListener('close',()=>{startedOutside=false});
 }
 
 

@@ -47,14 +47,22 @@ const recentPlaces=(()=>{
    clearTimeout(timer);places=[];save('places',places);jumps=[];controls();showList();
  };
  // A hold must not trigger the normal return on release, even with touch-synthesized clicks.
+ // On a touch screen the synthesized click can land on the newly opened
+ // modal or its backdrop. Consume just that click, never the next press.
+ let heldClick=false;
+ document.addEventListener('pointerdown',()=>{heldClick=false},true);
+ document.addEventListener('click',e=>{
+   if(!heldClick||e.detail===0)return;
+   heldClick=false;e.preventDefault();e.stopImmediatePropagation();
+ },true);
  function bindHold(button){
-   let pending=null,consumed=false;
+   let pending=null;
    const cancel=()=>{if(pending)clearTimeout(pending.timer);pending=null};
-   const open=()=>{cancel();consumed=true;showList()};
+   const open=()=>{cancel();heldClick=true;showList()};
    button.setAttribute('aria-description','Утримуйте, щоб відкрити історію переходів');
    button.addEventListener('pointerdown',e=>{
      if(!e.isPrimary||e.button!==0||button.disabled)return;
-     cancel();consumed=false;
+     cancel();
      pending={id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(open,480)};
    });
    button.addEventListener('pointermove',e=>{
@@ -65,12 +73,8 @@ const recentPlaces=(()=>{
    document.addEventListener('visibilitychange',cancel);
    button.addEventListener('contextmenu',e=>{e.preventDefault();if(!dialog.open)open()});
    button.addEventListener('keydown',e=>{
-     if(e.shiftKey&&e.key==='Enter'){e.preventDefault();if(!e.repeat)open()}
+     if(e.shiftKey&&e.key==='Enter'){e.preventDefault();if(!e.repeat)showList()}
    });
-   button.addEventListener('click',e=>{
-     if(consumed&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation()}
-     consumed=false;
-   },true);
  }
  bindHold($('returnPage'));bindHold($('backJump'));
  const status=$('copyStatus'),manual=$('copyManual');

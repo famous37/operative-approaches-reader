@@ -462,10 +462,11 @@ with sync_playwright() as pw:
     p.wait_for_function("+$('fastGrip').getAttribute('aria-valuenow')===208")
     assert p.evaluate("getComputedStyle($('fastNav'),'::before').right==='0px'")
     p.wait_for_selector('#fastTip .miniPage')
+    assert p.evaluate("$('fastTip').getBoundingClientRect().left>=0")
     assert p.evaluate("$('fastTip').querySelector('img').src.endsWith('/mini/208.webp')")
     print("Tip",p.evaluate("[n,$('fastGrip').getAttribute('aria-valuenow'),$('fastTip').textContent]"))
 
-    data=p.screenshot(clip=dict(x=62,y=int(y+travel*190/292)-60,width=328,height=120),type='jpeg',quality=88)
+    data=p.screenshot(clip=dict(x=0,y=int(y+travel*190/292)-72,width=390,height=144),type='jpeg',quality=88)
     print("UILOOKgrip",base64.b64encode(data).decode())
     assert p.evaluate("n===18 && +$('fastGrip').getAttribute('aria-valuenow')===208 && $('fastTip').textContent.includes('192')")
     finger('End')
@@ -554,7 +555,7 @@ with sync_playwright() as pw:
          r.left>=0 && r.right<=innerWidth && r.bottom<uiProgress.getBoundingClientRect().top;
     }''')
     target=int(p.input_value('#progress'))
-    data=p.screenshot(clip=dict(x=0,y=620,width=390,height=224),type='jpeg',quality=90)
+    data=p.screenshot(clip=dict(x=0,y=566,width=390,height=278),type='jpeg',quality=90)
     print("UILOOKseek",base64.b64encode(data).decode())
     finger('End')
     ready(target)
@@ -679,6 +680,7 @@ with sync_playwright() as pw:
     p.add_init_script("""Object.defineProperty(navigator,'connection',{value:Object.assign(new EventTarget(),{saveData:true,effectiveType:'4g',downlink:10})})""")
     p.goto(url+'?page=75&ignore=this#p=75')
     ready(75)
+    assert p.locator('#recent').count()==1
     p.wait_for_timeout(550)
     assert p.evaluate("!nativePages.cached(pagePlan(76)[0])")
     p.evaluate("navigator.connection.saveData=false;navigator.connection.dispatchEvent(new Event('change'))")
@@ -710,6 +712,8 @@ with sync_playwright() as pw:
     finger('Start',back['x']+back['width']/2,back['y']+back['height']/2)
     p.wait_for_selector('#historyView')
     finger('End')
+    p.wait_for_timeout(120)
+    print('EXTRA Hold release',p.evaluate("[n,$('jump').open,$('historyList').innerText]"))
     assert p.evaluate("n===209 && $('jump').open")
     assert p.locator('#historyList button').count()<=20
     inspect_ui('places','#jump')

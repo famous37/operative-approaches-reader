@@ -115,7 +115,7 @@ patch(file,[
  ("$('search').oninput=()=>{", "$('search').oninput=()=>{recentQueries();"),
  ("paper.style.setProperty('--ao-display-filter'","stage.style.setProperty('--ao-display-filter'"),
  ("view.removeAttribute('aria-busy')","view.removeAttribute('aria-busy');if(!paper.hidden){window.aoNative.schedule(n);if(flowing())scheduleFollow()}")])
-patch('index.html',[('</form>', '</form><div id="recent" hidden></div>')])
+patch('index.html',[('</form><div id="tocTools"', '</form><div id="recent" hidden></div><div id="tocTools"')])
 patch('chunk-engine.js',[
  ("return r.json()});","return r.json()}).catch(e=>{configPromise=null;throw e});"),
  ("  return pdf;\n});","  return pdf;\n}).catch(e=>{enginePromise=null;throw e});")])
