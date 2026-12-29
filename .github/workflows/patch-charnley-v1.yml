@@ -1,0 +1,121 @@
+name: Publish owner-approved Charnley reader only
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/patch-charnley-v1.yml']
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: operative-reader-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify fresh parent and pinned preceding successful Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = famous37/operative-approaches-reader
+          test "$(git rev-parse HEAD^)" = 0f2671cce736373898d938edcbbd5017eb6df47c
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52478385463" --jq 'select(.head_sha == "0f2671cce736373898d938edcbbd5017eb6df47c" and .status=="completed" and .conclusion=="success") | .id' | grep -x 52478385463
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52478385463/artifacts" --jq '.artifacts[] | select(.id==18127665034 and .name=="github-pages" and .expired==false and .size_in_bytes==714719513 and .digest=="sha256:f6550139eeb5ef7709a0d65ede661c56dd38b58ab09bb0cd33e125a3815b2591" and .workflow_run.head_sha=="0f2671cce736373898d938edcbbd5017eb6df47c") | .id' | grep -x 18127665034
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52478385463/artifacts" --jq ' .artifacts[] | select(.id==18126611929 and .name=="clinical-atlas-v1-scope-proof" and .expired==false and .size_in_bytes==780746 and .digest=="sha256:fd39cc9e7ce1daabea94244588a20c3dea022c78b6c8df0481cc8995c9e7563c") | .id' | grep -x 18126611929
+          mkdir archive audit package dist
+          curl --fail --silent --show-error --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H 'X-GitHub-Api-Version: 2022-11-28' "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18127665034/zip" --output archive/previous.zip
+          test "$(stat -c %s archive/previous.zip)" = 714719513
+          echo 'f6550139eeb5ef7709a0d65ede661c56dd38b58ab09bb0cd33e125a3815b2591  archive/previous.zip' | sha256sum --check
+      - name: Restore exact prior site and hash every file before any book change
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import zipfile,tarfile,shutil
+          from pathlib import PurePosixPath
+          with zipfile.ZipFile('archive/previous.zip') as z:
+              assert z.namelist()==['artifact.tar'],z.namelist()
+              with z.open('artifact.tar') as f,open('archive/artifact.tar','wb') as o:shutil.copyfileobj(f,o,1024*1024)
+          with tarfile.open('archive/artifact.tar') as t:
+              for m in t:
+                  p=PurePosixPath(m.name)
+                  assert not p.is_absolute() and '..' not in p.parts and (m.isdir() or m.isreg()),m.name
+          PY
+          tar xf archive/artifact.tar -C dist
+          python editorial-20261229/charnley-v1/verify-release-scope.py pre --dist dist --audit audit --check-live
+      - name: Reconstruct only approved Charnley resources
+        run: |
+          set -euo pipefail
+          command -v zstd
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          p=Path('editorial-20261229/charnley-v1')
+          spec=json.loads((p/'transport-parts.json').read_text())
+          parts=sorted(p.glob('part-*.bin'))
+          assert len(parts)==65 and [q.name for q in parts]==[x['name']for x in spec]
+          for q,x in zip(parts,spec):
+              assert q.is_file() and not q.is_symlink() and q.stat().st_size==x['bytes'] and hashlib.sha256(q.read_bytes()).hexdigest()==x['sha256']
+          assert sum(x['bytes']for x in spec)==7785905
+          PY
+          cat editorial-20261229/charnley-v1/part-*.bin > release.tar.gz
+          echo 'd7832c590767cabeba6c7ba07c07c25ff151246941b4528c4edf38df890938fc  release.tar.gz' | sha256sum --check
+          python - <<'PY'
+          import tarfile
+          from pathlib import PurePosixPath
+          seen=set()
+          with tarfile.open('release.tar.gz','r:gz') as t:
+              for m in t:
+                  p=PurePosixPath(m.name)
+                  assert not p.is_absolute() and '..' not in p.parts and (m.isdir() or m.isreg()) and m.name not in seen,m.name
+                  assert p.suffix.lower()!='.pdf',m.name
+                  seen.add(m.name)
+          assert {'reconstruct-reader.py','new-scope-map.json','release-proof.json','deltas.json','prior-replaceable-map.json','protected-charnley-map.json'}.issubset(seen)
+          PY
+          tar xf release.tar.gz -C package
+          python package/reconstruct-reader.py dist/charnley package
+          python editorial-20261229/charnley-v1/verify-release-scope.py post-build --dist dist --audit audit --new-map package/new-scope-map.json --new-map-sha b714a9dd955b2de24d8837af01f5de04fee64d415f6629f913c052b76cb9e2ff --new-size 39141165
+          cp editorial-20261229/charnley-v1/verify-release-scope.py audit/
+      - name: Production reader smoke before release
+        env:
+          READER_SOURCE_SHA: a3422a5e814f787ee93fda950a4adecaf71202eaa98fcd4353b3117c08f41f43
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 8124 --directory dist >/tmp/reader-http.log 2>&1 &
+          python editorial-20261229/charnley-v1/test-reader-release.py http://127.0.0.1:8124
+          python editorial-20261229/charnley-v1/test-preview-release.py http://127.0.0.1:8124
+      - uses: actions/upload-artifact@v4
+        with:
+          name: charnley-v1-scope-proof
+          path: audit
+          retention-days: 7
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          retention-days: 7
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: charnley-v1-scope-proof
+          path: audit
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Confirm exact public Charnley assets and unchanged sibling anchor bytes
+        run: python audit/verify-release-scope.py post-live --audit audit
