@@ -1,0 +1,120 @@
+name: Publish owner-approved Elbow and Forearm reader only
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/patch-elbow-forearm-v1.yml']
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: operative-reader-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify fresh parent and pinned preceding successful Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = famous37/operative-approaches-reader
+          test "$(git rev-parse HEAD^)" = e2aa1e2117881098b6c5b820adcf501c569ba11d
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52496187530" --jq 'select(.head_sha == "e2aa1e2117881098b6c5b820adcf501c569ba11d" and .status=="completed" and .conclusion=="success") | .id' | grep -x 52496187530
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52496187530/artifacts" --jq '.artifacts[] | select(.id==18133852739 and .name=="github-pages" and .expired==false and .size_in_bytes==743127320 and .digest=="sha256:a8060139b2fe5cf20da89babfad84456327ebe2314d422c53912b60df3ca280c" and .workflow_run.head_sha=="e2aa1e2117881098b6c5b820adcf501c569ba11d") | .id' | grep -x 18133852739
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52496187530/artifacts" --jq ' .artifacts[] | select(.id==18133373752 and .name=="soft-tissue-v1-scope-proof" and .expired==false and .size_in_bytes==808678 and .digest=="sha256:6c692aa92e1753c21fb85714ed02bf5c59ff7e7443084e26476bc7ec99ec9c5c") | .id' | grep -x 18133373752
+          mkdir archive audit package dist
+          curl --fail --silent --show-error --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H 'X-GitHub-Api-Version: 2022-11-28' "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18133852739/zip" --output archive/previous.zip
+          test "$(stat -c %s archive/previous.zip)" = 743127320
+          echo 'a8060139b2fe5cf20da89babfad84456327ebe2314d422c53912b60df3ca280c  archive/previous.zip' | sha256sum --check
+      - name: Restore exact prior site and hash every file before any book change
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import zipfile,tarfile,shutil
+          from pathlib import PurePosixPath
+          with zipfile.ZipFile('archive/previous.zip') as z:
+              assert z.namelist()==['artifact.tar'],z.namelist()
+              with z.open('artifact.tar') as f,open('archive/artifact.tar','wb') as o:shutil.copyfileobj(f,o,1024*1024)
+          with tarfile.open('archive/artifact.tar') as t:
+              for m in t:
+                  p=PurePosixPath(m.name)
+                  assert not p.is_absolute() and '..' not in p.parts and (m.isdir() or m.isreg()),m.name
+          PY
+          tar xf archive/artifact.tar -C dist
+          python editorial-20261229/elbow-forearm-v1/verify-release-scope.py pre --dist dist --audit audit --check-live
+      - name: Reconstruct only approved Elbow and Forearm resources
+        run: |
+          set -euo pipefail
+          command -v zstd
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          p=Path('editorial-20261229/elbow-forearm-v1')
+          spec=json.loads((p/'transport-parts.json').read_text())
+          parts=sorted(p.glob('part-*.bin'))
+          assert len(parts)==21 and [q.name for q in parts]==[x['name']for x in spec]
+          for q,x in zip(parts,spec):
+              assert q.is_file() and not q.is_symlink() and q.stat().st_size==x['bytes'] and hashlib.sha256(q.read_bytes()).hexdigest()==x['sha256']
+          assert sum(x['bytes']for x in spec)==2475399
+          PY
+          cat editorial-20261229/elbow-forearm-v1/part-*.bin > release.tar.gz
+          echo '9dc89b42c253b5844d610b70b17c28d1958d028e162edd5b3d30cbba8322f903  release.tar.gz' | sha256sum --check
+          python - <<'PY'
+          import tarfile
+          from pathlib import PurePosixPath
+          seen=set()
+          with tarfile.open('release.tar.gz','r:gz') as t:
+              for m in t:
+                  p=PurePosixPath(m.name)
+                  assert not p.is_absolute() and '..' not in p.parts and (m.isdir() or m.isreg()) and m.name not in seen,m.name
+                  assert p.suffix.lower()!='.pdf',m.name
+                  seen.add(m.name)
+          assert {'reconstruct-reader.py','new-scope-map.json','release-proof.json','deltas.json'}.issubset(seen)
+          PY
+          tar xf release.tar.gz -C package
+          python package/reconstruct-reader.py dist/elbow-forearm package
+          python editorial-20261229/elbow-forearm-v1/verify-release-scope.py post-build --dist dist --audit audit --new-map package/new-scope-map.json --new-map-sha 4d3cca1a4a1d0138b25667c90c1f8cd1eb9269ab9711cc7b5bf9318d7dbd6520 --new-size 53494874
+          cp editorial-20261229/elbow-forearm-v1/verify-release-scope.py audit/
+      - name: Production reader smoke before release
+        env:
+          READER_SOURCE_SHA: 0be6141be73899087185a16d57559d7e4f0ab4e86ef4a29ac4a062d723e74cc2
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 8124 --directory dist >/tmp/reader-http.log 2>&1 &
+          python editorial-20261229/elbow-forearm-v1/test-reader-release.py http://127.0.0.1:8124
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elbow-forearm-v1-scope-proof
+          path: audit
+          retention-days: 7
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          retention-days: 7
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: elbow-forearm-v1-scope-proof
+          path: audit
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Confirm exact public Elbow and Forearm assets and unchanged sibling anchor bytes
+        run: python audit/verify-release-scope.py post-live --audit audit
