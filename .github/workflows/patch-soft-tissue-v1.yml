@@ -1,0 +1,120 @@
+name: Publish owner-approved Soft Tissue reader only
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/patch-soft-tissue-v1.yml']
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: operative-reader-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify fresh parent and pinned preceding successful Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = famous37/operative-approaches-reader
+          test "$(git rev-parse HEAD^)" = 617df677e6e463c0ff0878bd79230d22106d299d
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52485436828" --jq 'select(.head_sha == "617df677e6e463c0ff0878bd79230d22106d299d" and .status=="completed" and .conclusion=="success") | .id' | grep -x 52485436828
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52485436828/artifacts" --jq '.artifacts[] | select(.id==18129796670 and .name=="github-pages" and .expired==false and .size_in_bytes==744585523 and .digest=="sha256:af2611fb85adb2a0c12c7790db6742424a29c3ec1174a2a892e841426020dd6b" and .workflow_run.head_sha=="617df677e6e463c0ff0878bd79230d22106d299d") | .id' | grep -x 18129796670
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52485436828/artifacts" --jq ' .artifacts[] | select(.id==18128753125 and .name=="charnley-v1-scope-proof" and .expired==false and .size_in_bytes==804510 and .digest=="sha256:8c47b0cfc6fc4a5109cd54e9a77b0222edbfa409f28b1d7265201c97a482676d") | .id' | grep -x 18128753125
+          mkdir archive audit package dist
+          curl --fail --silent --show-error --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H 'X-GitHub-Api-Version: 2022-11-28' "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18129796670/zip" --output archive/previous.zip
+          test "$(stat -c %s archive/previous.zip)" = 744585523
+          echo 'af2611fb85adb2a0c12c7790db6742424a29c3ec1174a2a892e841426020dd6b  archive/previous.zip' | sha256sum --check
+      - name: Restore exact prior site and hash every file before any book change
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import zipfile,tarfile,shutil
+          from pathlib import PurePosixPath
+          with zipfile.ZipFile('archive/previous.zip') as z:
+              assert z.namelist()==['artifact.tar'],z.namelist()
+              with z.open('artifact.tar') as f,open('archive/artifact.tar','wb') as o:shutil.copyfileobj(f,o,1024*1024)
+          with tarfile.open('archive/artifact.tar') as t:
+              for m in t:
+                  p=PurePosixPath(m.name)
+                  assert not p.is_absolute() and '..' not in p.parts and (m.isdir() or m.isreg()),m.name
+          PY
+          tar xf archive/artifact.tar -C dist
+          python editorial-20261229/soft-tissue-v1/verify-release-scope.py pre --dist dist --audit audit --check-live
+      - name: Reconstruct only approved Soft Tissue resources
+        run: |
+          set -euo pipefail
+          command -v zstd
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          p=Path('editorial-20261229/soft-tissue-v1')
+          spec=json.loads((p/'transport-parts.json').read_text())
+          parts=sorted(p.glob('part-*.bin'))
+          assert len(parts)==23 and [q.name for q in parts]==[x['name']for x in spec]
+          for q,x in zip(parts,spec):
+              assert q.is_file() and not q.is_symlink() and q.stat().st_size==x['bytes'] and hashlib.sha256(q.read_bytes()).hexdigest()==x['sha256']
+          assert sum(x['bytes']for x in spec)==2736979
+          PY
+          cat editorial-20261229/soft-tissue-v1/part-*.bin > release.tar.gz
+          echo '278d8e6a39058404d94e29ed6419c61331b94926b2d8afebbeefdd1445d1d1e8  release.tar.gz' | sha256sum --check
+          python - <<'PY'
+          import tarfile
+          from pathlib import PurePosixPath
+          seen=set()
+          with tarfile.open('release.tar.gz','r:gz') as t:
+              for m in t:
+                  p=PurePosixPath(m.name)
+                  assert not p.is_absolute() and '..' not in p.parts and (m.isdir() or m.isreg()) and m.name not in seen,m.name
+                  assert p.suffix.lower()!='.pdf',m.name
+                  seen.add(m.name)
+          assert {'reconstruct-reader.py','new-scope-map.json','release-proof.json','deltas.json'}.issubset(seen)
+          PY
+          tar xf release.tar.gz -C package
+          python package/reconstruct-reader.py dist/soft-tissue package
+          python editorial-20261229/soft-tissue-v1/verify-release-scope.py post-build --dist dist --audit audit --new-map package/new-scope-map.json --new-map-sha 63453ab3bd775e1ebaabbf6ec9e2036bef05db9155b55d67b577f13a0679f7a9 --new-size 60520344
+          cp editorial-20261229/soft-tissue-v1/verify-release-scope.py audit/
+      - name: Production reader smoke before release
+        env:
+          READER_SOURCE_SHA: 21d8b929d8c881a026f4a452e2ae5f51b12e237185ecedec096dd82483589120
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 8124 --directory dist >/tmp/reader-http.log 2>&1 &
+          python editorial-20261229/soft-tissue-v1/test-reader-release.py http://127.0.0.1:8124
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soft-tissue-v1-scope-proof
+          path: audit
+          retention-days: 7
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          retention-days: 7
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: soft-tissue-v1-scope-proof
+          path: audit
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Confirm exact public Soft Tissue assets and unchanged sibling anchor bytes
+        run: python audit/verify-release-scope.py post-live --audit audit
