@@ -1,0 +1,122 @@
+name: Publish owner-approved Foot and Ankle reader only
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/patch-foot-ankle-v1.yml']
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: operative-reader-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify fresh parent and pinned preceding successful Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = famous37/operative-approaches-reader
+          test "$(git rev-parse HEAD^)" = d6525b5ca0cb29575e1ff77042ee166316435fec
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52508605828" --jq 'select(.head_sha == "d6525b5ca0cb29575e1ff77042ee166316435fec" and .status=="completed" and .conclusion=="failure") | .id' | grep -x 52508605828
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/162448338438" --jq 'select(.run_id==52508605828 and .name=="build" and .status=="completed" and .conclusion=="success") | .id' | grep -x 162448338438
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/162450434356" --jq 'select(.run_id==52508605828 and .name=="deploy" and .status=="completed" and .conclusion=="failure" and any(.steps[]; .name=="Run actions/deploy-pages@v4" and .conclusion=="success")) | .id' | grep -x 162450434356
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52508605828/artifacts" --jq '.artifacts[] | select(.id==18140140456 and .name=="github-pages" and .expired==false and .size_in_bytes==739667149 and .digest=="sha256:f1e57ed4b694279cd49c0f5686c168c7066824fbcbf5af45eff7ec847159532a" and .workflow_run.head_sha=="d6525b5ca0cb29575e1ff77042ee166316435fec") | .id' | grep -x 18140140456
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52508605828/artifacts" --jq ' .artifacts[] | select(.id==18140211121 and .name=="elbow-forearm-v1-scope-proof" and .expired==false and .size_in_bytes==813413 and .digest=="sha256:c52a288c6c587e484cd53c6301846acae551dec8ff88a55b2d864fdc02d69896") | .id' | grep -x 18140211121
+          mkdir archive audit package dist
+          curl --fail --silent --show-error --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H 'X-GitHub-Api-Version: 2022-11-28' "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18140140456/zip" --output archive/previous.zip
+          test "$(stat -c %s archive/previous.zip)" = 739667149
+          echo 'f1e57ed4b694279cd49c0f5686c168c7066824fbcbf5af45eff7ec847159532a  archive/previous.zip' | sha256sum --check
+      - name: Restore exact prior site and hash every file before any book change
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import zipfile,tarfile,shutil
+          from pathlib import PurePosixPath
+          with zipfile.ZipFile('archive/previous.zip') as z:
+              assert z.namelist()==['artifact.tar'],z.namelist()
+              with z.open('artifact.tar') as f,open('archive/artifact.tar','wb') as o:shutil.copyfileobj(f,o,1024*1024)
+          with tarfile.open('archive/artifact.tar') as t:
+              for m in t:
+                  p=PurePosixPath(m.name)
+                  assert not p.is_absolute() and '..' not in p.parts and (m.isdir() or m.isreg()),m.name
+          PY
+          tar xf archive/artifact.tar -C dist
+          python editorial-20261229/foot-ankle-v1/verify-release-scope.py pre --dist dist --audit audit --check-live
+      - name: Reconstruct only approved Foot and Ankle resources
+        run: |
+          set -euo pipefail
+          command -v zstd
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          p=Path('editorial-20261229/foot-ankle-v1')
+          spec=json.loads((p/'transport-parts.json').read_text())
+          parts=sorted(p.glob('part-*.bin'))
+          assert len(parts)==127 and [q.name for q in parts]==[x['name']for x in spec]
+          for q,x in zip(parts,spec):
+              assert q.is_file() and not q.is_symlink() and q.stat().st_size==x['bytes'] and hashlib.sha256(q.read_bytes()).hexdigest()==x['sha256']
+          assert sum(x['bytes']for x in spec)==15158030
+          PY
+          cat editorial-20261229/foot-ankle-v1/part-*.bin > release.tar.gz
+          echo '4733bc9e5f0548fe1d9a90ace12f3a2bf54d8fcb7028f67f26737734ccaa8c14  release.tar.gz' | sha256sum --check
+          python - <<'PY'
+          import tarfile
+          from pathlib import PurePosixPath
+          seen=set()
+          with tarfile.open('release.tar.gz','r:gz') as t:
+              for m in t:
+                  p=PurePosixPath(m.name)
+                  assert not p.is_absolute() and '..' not in p.parts and (m.isdir() or m.isreg()) and m.name not in seen,m.name
+                  assert p.suffix.lower()!='.pdf',m.name
+                  seen.add(m.name)
+          assert {'reconstruct-reader.py','new-scope-map.json','release-proof.json','deltas.json'}.issubset(seen)
+          PY
+          tar xf release.tar.gz -C package
+          python package/reconstruct-reader.py dist/foot-ankle package
+          python editorial-20261229/foot-ankle-v1/verify-release-scope.py post-build --dist dist --audit audit --new-map package/new-scope-map.json --new-map-sha bce1481a2be3ec966ee53e96717be6dd1c132b9247e17081936f867f84a25975 --new-size 73391644
+          cp editorial-20261229/foot-ankle-v1/verify-release-scope.py audit/
+      - name: Production reader smoke before release
+        env:
+          READER_SOURCE_SHA: 0d0940b3614a3a0edfda3f3bdd77041d27c9e4dbe78298dc3fc53325baf89c25
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 8124 --directory dist >/tmp/reader-http.log 2>&1 &
+          python editorial-20261229/foot-ankle-v1/test-reader-release.py http://127.0.0.1:8124
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foot-ankle-v1-scope-proof
+          path: audit
+          retention-days: 7
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          retention-days: 7
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: foot-ankle-v1-scope-proof
+          path: audit
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Confirm exact public Foot and Ankle assets and unchanged sibling anchor bytes
+        run: python audit/verify-release-scope.py post-live --audit audit
